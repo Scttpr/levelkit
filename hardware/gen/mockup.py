@@ -17,7 +17,7 @@ import pcbnew
 FP_DIR = Path(os.environ["KICAD_FOOTPRINT_DIR"])
 OUT = Path(__file__).resolve().parents[1] / "boards"
 P = 2.54
-VERSION = "v0.1 mock-up"
+VERSION = "v0.2 mock-up"
 
 R0603 = "Resistor_SMD:R_0603_1608Metric"
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
@@ -35,8 +35,6 @@ HDR_V = "Connector_PinHeader_2.54mm:PinHeader_1x{:02d}_P2.54mm_Vertical"
 SOCK_H = "Connector_PinSocket_2.54mm:PinSocket_1x{:02d}_P2.54mm_Horizontal"
 HOLE = "MountingHole:MountingHole_2.2mm_M2_DIN965_Pad"
 
-# Brick ID resistors (to GND on the brick; 10 k pull-up to 3V3 on the carrier, read by the ADC)
-ID = {"TXU-4": "10k", "SWD-4": "22k", "OD-4": "47k", "CAN": "4k7", "POWER": "100k"}
 
 
 def mm(v):
@@ -218,38 +216,37 @@ def stackup(path, mask):
 
 
 # ---------------------------------------------------------------- shared blocks (one per brick)
-BRICK_W, BRICK_H = 28.0, 25.0     # x = length (host edge at x = 0), y = along the host edge
+BRICK_W, BRICK_H = 36.0, 19.5     # x = length (host edge at x = 0), y = along the host edge
 TOP_Y = 2.6                        # top host pin (pin 6, 3V3); pin 1 (S1) is 5 pitches lower
-X_HOST, X_R, X_ESD, X_LBL = 1.0, 16.2, 19.6, 23.4
+X_HOST, X_R, X_PU, X_ESD, X_LBL = 1.0, 19.6, 22.8, 26.6, 30.6
+Y_ROW = 16.9                       # row of the VREF-detect block, under the chip
 
 
-def host_side(c, name, sig, extra=None):
-    """Host edge (x = 0): right-angle 1x6 Pmod header (S1-S4, GND, 3V3) + one-pitch gap (key) + 1x2 (ID, GND).
-    Returns {pin: y}. `extra` = 2 more pins after ID/GND (POWER: VBUS, GND)."""
+def host_side(c, sig, extra=None):
+    """Host edge (x = 0): plain right-angle 1x6 Pmod header (S1-S4, GND, 3V3). No ID pin (stock firmwares never
+    read it). `extra` = a 1x2 after a one-pitch gap (POWER: VBUS, GND). Returns {pin: y}."""
     pads = {"5": "GND", "6": "3V3"}
     pads.update({str(n): net for n, net in sig.items()})
     f, run = c.edge_conn("J", HDR_H.format(6), X_HOST, 0.0, "left", "HOST Pmod 1x6", pads)
     y1 = TOP_Y + 5 * P if run[1] < 0 else TOP_Y        # pin 1 at the bottom when the row runs upward
     f.SetPosition(pcbnew.VECTOR2I(mm(X_HOST), mm(y1)))
     ys = {int(p.GetNumber()): p.GetPosition().y / 1e6 for p in f.Pads()}
-    y_low = max(ys.values())
-    blocks = [("HOST ID/GND", {"1": "ID", "2": "GND"})] + ([("HOST VBUS", extra)] if extra else [])
-    for k, (val, pp) in enumerate(blocks):
-        y = y_low + (2 + 3 * k) * P                      # one empty pitch = mechanical key
-        g, r2 = c.edge_conn("J", HDR_H.format(2), X_HOST, y, "left", val, pp)
+    if extra:
+        y = max(ys.values()) + 2 * P                   # one empty pitch = mechanical key
+        g, r2 = c.edge_conn("J", HDR_H.format(2), X_HOST, y, "left", "HOST VBUS", extra)
         if r2[1] < 0:
             g.SetPosition(pcbnew.VECTOR2I(mm(X_HOST), mm(y + P)))
-    c.r(5.6, y_low + 2.5 * P, "ID", "GND", ID[name], rot=90)
-    c.c(5.6, min(ys.values()) + 1.2, "3V3", rot=90)
+    c.c(4.6, min(ys.values()) + 1.0, "3V3", rot=90)
     c.text("HOST", 4.0, 0.9, 0.55)
     return ys
 
 
-def target_side(c, sig, labels, esd=True, tvs=True, led=True):
+def target_side(c, sig, labels, esd=True, tvs=True):
     """Target edge: vertical 1x6 for plain Dupont, same rows as the host (S1-S4, GND, VREF).
-    TPD4E1U06 ESD array (fitted), TVS on VREF, VREF LED. Returns {pin: y}."""
+    TPD4E1U06 ESD array (fitted). VREF: 22 R fuse resistor -> TVS, 100 k bleed to GND (keeps VREF < 100 mV when the
+    wire is off, the isolation threshold of TXU/LXC). Returns {pin: y}."""
     x = c.w - 1.6
-    pads = {"5": "GND", "6": "VREF"}
+    pads = {"5": "GND", "6": "VREF_T" if tvs else "VREF"}
     pads.update({str(n): net for n, net in sig.items()})
     f = c.add("J", HDR_V.format(6), x, TOP_Y + 5 * P, 180, "TARGET 1x6 Dupont", pads)
     ys = {int(p.GetNumber()): p.GetPosition().y / 1e6 for p in f.Pads()}
@@ -260,18 +257,31 @@ def target_side(c, sig, labels, esd=True, tvs=True, led=True):
         c.text(t, X_LBL, ys[i + 1], 0.6, back=True)
     c.text("1", x, ys[1] + 1.9, 0.6, bold=True)
     if esd:
-        # TPD4E1U06DBV, VERIFY pinout: IO1 1, GND 2, IO2 3, IO3 4, VCC 5 (NC), IO4 6
+        # TPD4E1U06DBV (checked SLVSBQ9E): IO 1, 3, 4, 6; GND 2; pin 5 NC
         io = [sig.get(n) for n in (1, 2, 3, 4)]
-        c.add("D", SOT23_6, X_ESD, (ys[1] + ys[4]) / 2, 90, "TPD4E1U06",
+        c.add("D", SOT23_6, X_ESD, (ys[2] + ys[3]) / 2, 90, "TPD4E1U06",
               {"1": io[0], "2": "GND", "3": io[1], "4": io[2], "6": io[3]})
-    yb = TOP_Y + 7.2 * P
     if tvs:
-        c.add("D", SOD123, 21.4, yb, 0, "TVS 5V5 (VREF)", {"1": "VREF", "2": "GND"})
-    if led:
-        c.r(17.4, yb, "VREF", "LED_VREF", "2k2")
-        c.add("LED", LED0603, 14.0, yb, 0, "VREF green", {"2": "LED_VREF", "1": "GND"})
-        c.text("VREF", 14.0, yb - 1.5, 0.55)
+        c.r(25.4, 2.0, "VREF_T", "VREF", "22R fuse")
+        c.add("D", SOD123, 28.6, 4.0, 90, "TVS 5V0 (VREF)", {"1": "VREF", "2": "GND"})
+        c.r(25.4, 4.6, "VREF", "GND", "100k bleed")
     return ys
+
+
+def vref_block(c, x0, en=True):
+    """'VREF present' detector, shared by every brick. Q1 (low-Vth N-MOSFET, Vgs(th) <= 1 V) gate = VREF:
+    VREF present -> Q1 on -> NX low -> LED lit (from 3V3, so it also works at 1.8 V) and Q2 off -> EN pulled high.
+    VREF absent -> Q1 off -> NX high -> Q2 on -> EN low. Two gain stages give a sharp EN edge (LSF0204 EN wants
+    <= 10 ns/V)."""
+    y = Y_ROW
+    c.add("Q", SOT23, x0, y, 0, "Q1 low-Vth NMOS", {"1": "VREF", "2": "GND", "3": "NX"})
+    c.r(x0 + 3.6, y - 1.0, "NX", "3V3", "100k")
+    c.r(x0 + 3.6, y + 1.0, "LED_A", "3V3", "1k")
+    c.add("LED", LED0603, x0 + 7.0, y - 1.0, 0, "VREF green", {"1": "NX", "2": "LED_A"})
+    if en:
+        c.add("Q", SOT23, x0 + 10.6, y, 0, "Q2 low-Vth NMOS", {"1": "NX", "2": "GND", "3": "EN"})
+        c.r(x0 + 7.0, y + 1.0, "EN", "3V3", "100k")
+    c.text("VREF", x0 + 7.0, y - 2.4, 0.55)
 
 
 def series(c, ys, nets_in, nets_out, value="220"):
@@ -281,143 +291,108 @@ def series(c, ys, nets_in, nets_out, value="220"):
 
 
 def labels(c, title, back_lines):
-    c.text(title, 15.0, BRICK_H - 1.6, 1.3, bold=True)
+    c.text(title, X_ESD, BRICK_H - 1.0, 1.1, bold=True)
     for i, t in enumerate([f"levelkit · {title}", *back_lines, "NO sustained 12 V on any pin", VERSION]):
-        c.text(t, 13.0, 2.4 + i * 1.45, 0.7 if i == 0 else 0.55, back=True, bold=(i == 0))
+        c.text(t, 14.0, 2.0 + i * 1.4, 0.7 if i == 0 else 0.55, back=True, bold=(i == 0))
 
 
 # ---------------------------------------------------------------- bricks
-def txu4():
-    """TXU0104 / TXU0204 / TXU0304 (same TSSOP-14 pinout, verified in v0.3: VCCA 1, A1-A4 2-5, GND 7, OE 8,
-    B4-B1 10-13, VCCB 14). A = host 3V3, B = target VREF. Outputs off without VREF (VCC isolation, VERIFY)."""
-    c = Board("lk-txu4", BRICK_W, BRICK_H)
+def io4():
+    """IO-4: one PCB, two populations. TXU0104/0204/0304 (SCES937B/936A/935A) and LSF0204 (SLVSCP5H) share the PW
+    pinout: pin 1 supply/ref A, A1-A4 2-5, NC 6, GND 7, OE/EN (active high) 8, NC 9, B4-B1 10-13, pin 14 supply/ref B.
+    A = host, B = target. Channels 2 and 3 are crossed (S2 = ch3, S3 = ch2) so a TXU0204 gives out, in, out, in:
+    a hardware UART (TX even GPIO, RX odd) fits on any socket.
+      TXU population: pin 1 = 3V3 (0 R), pin 14 = VREF (0 R), 220 R series, no pull-ups.
+      LSF population: pin 1 = Vref_A 1.18 V (18 k / 10 k from 3V3), pin 14 = Vref_B = 3V3 (internal 200 k),
+                      0 R series, host pull-ups 4 x 10 k, target pull-ups 4 x 4k7 on a jumper."""
+    c = Board("lk-io4", BRICK_W, BRICK_H)
     c.outline()
-    host_side(c, "TXU-4", {n: f"H{n}" for n in range(1, 5)})
+    hy = host_side(c, {n: f"H{n}" for n in range(1, 5)})
     ty = target_side(c, {n: f"T{n}" for n in range(1, 5)}, ["S1", "S2", "S3", "S4"])
-    c.add("U", TSSOP14, 10.6, 9.0, 0, "TXU0204 / 0304 / 0104",
-          {"1": "3V3", "2": "H1", "3": "H2", "4": "H3", "5": "H4", "7": "GND", "8": "OE",
-           "13": "B1", "12": "B2", "11": "B3", "10": "B4", "14": "VREF"})
-    c.c(8.6, 3.4, "3V3", rot=90)
-    c.c(12.6, 3.4, "VREF", rot=90)
-    c.r(9.0, 14.8, "OE", "3V3", "10k")
-    series(c, ty, ["B1", "B2", "B3", "B4"], ["T1", "T2", "T3", "T4"])
-    labels(c, "TXU-4", ["UART · SPI · JTAG · probe", "TXU0204: UART (2 out, 2 in)", "TXU0304: SPI / JTAG (3 out, 1 in)",
-                        "TXU0104: probe (4 in)", "Target 1.1-5.5 V, VREF from target"])
+    c.add("U", TSSOP14, 11.4, 9.0, 0, "TXU0x04 | LSF0204",
+          {"1": "PIN_A", "2": "H1", "3": "H3", "4": "H2", "5": "H4", "7": "GND", "8": "EN",
+           "13": "B1", "12": "B3", "11": "B2", "10": "B4", "14": "PIN_B"})
+    # pin 1 / pin 14 options (top row)
+    c.r(7.8, 3.6, "3V3", "PIN_A", "0R | 18k", rot=90)
+    c.r(9.5, 3.6, "PIN_A", "GND", "DNP | 10k", rot=90)
+    c.c(11.2, 3.6, "PIN_A", rot=90)
+    c.r(12.9, 3.6, "VREF", "PIN_B", "0R | DNP", rot=90)
+    c.r(14.6, 3.6, "3V3", "PIN_B", "DNP | 0R", rot=90)
+    c.c(16.3, 3.6, "PIN_B", rot=90)
+    # host pull-ups (LSF only)
+    c.add("RN", "Resistor_SMD:R_Array_Convex_4x0603", 5.0, 11.4, 90, "4x10k (LSF)",
+          {"1": "H1", "2": "H2", "3": "H3", "4": "H4", "8": "3V3", "7": "3V3", "6": "3V3", "5": "3V3"})
+    series(c, ty, ["B1", "B2", "B3", "B4"], ["T1", "T2", "T3", "T4"], "220 | 0R")
+    for i in range(4):
+        c.r(X_PU, ty[i + 1], f"T{i + 1}", "PU_T", "4k7 (LSF)")
+    c.add("JP", HDR_V.format(2), 19.2, 3.0, 90, "PU TARGET", {"1": "PU_T", "2": "VREF"})
+    vref_block(c, 5.0, en=True)
+    labels(c, "IO-4", ["TXU: UART (0204) · SPI/JTAG/ISP (0304)", "TXU0104: 4 outputs (not a probe)",
+                       "LSF0204: I2C · SMBus · 1-Wire · UPDI · probe", "S2/S3 crossed: 0204 = out,in,out,in",
+                       "TXU 1.1-5.5 V · LSF ~1.5-5 V target"])
     c.save()
 
 
 def swd4():
-    """S1 SWCLK, S2 SWDIO, S3 DIR (from the Pico, debugprobe rebuilt with this pin), S4 nRESET.
-    SN74LXC1T45 DBV (verified v0.3): VCCA 1, GND 2, A 3, B 4, DIR 5, VCCB 6. SN74LVC1G07: A 2, GND 3, Y 4, VCC 5."""
+    """SWD-4 v2, debugprobe PROBE_IO_OEN (probe_oen.pio: OEn pin 0, SWCLK pin 1, SWDIO pin 2, SWDI pin 3).
+    S1 OEn (GP2, active low: low = Pico writes), S2 SWCLK (GP3), S3 SWDIO = SWDI (GP4), S4 nRESET (GP5,
+    PROBE_PIN_RESET). SN74LXC1T45 DBV (SCES934A): VCCA 1, GND 2, A 3, B 4, DIR 5 (high = A->B, ref VCCA), VCCB 6.
+    SWDIO LXC mounted backwards (A = target, VCCA = VREF; B = Pico, VCCB = 3V3): DIR high = target -> Pico = read,
+    which is OEn high. No inverter. SN74LVC1G07 DBV (SCES296AG): A 2, GND 3, Y 4, VCC 5. Target 1.65-5.5 V."""
     c = Board("lk-swd4", BRICK_W, BRICK_H)
     c.outline()
-    host_side(c, "SWD-4", {1: "H_CLK", 2: "H_DIO", 3: "DIR", 4: "H_RST"})
-    ty = target_side(c, {1: "T1", 2: "T2", 4: "T4"}, ["SWCLK", "SWDIO", "nc", "nRST"])
-    # SWCLK: LXC1T45 with DIR tied high (A -> B); SWDIO: DIR from the Pico, 100 k pull-down = target -> host
-    c.add("U", SOT23_6, 10.5, 4.2, 0, "SN74LXC1T45 CLK",
+    host_side(c, {1: "OEN", 2: "H_CLK", 3: "H_DIO", 4: "H_RST"})
+    ty = target_side(c, {2: "T2", 3: "T3", 4: "T4"}, ["nc", "SWCLK", "SWDIO", "nRST"])
+    c.add("U", SOT23_6, 11.0, 4.4, 0, "SN74LXC1T45 CLK",
           {"1": "3V3", "2": "GND", "3": "H_CLK", "4": "B_CLK", "5": "3V3", "6": "VREF"})
-    c.add("U", SOT23_6, 10.5, 9.4, 0, "SN74LXC1T45 DIO",
-          {"1": "3V3", "2": "GND", "3": "H_DIO", "4": "B_DIO", "5": "DIR", "6": "VREF"})
-    # nRESET: open drain, powered from VREF; input pulled high = reset released
-    c.add("U", SOT23_5, 10.5, 14.6, 0, "SN74LVC1G07", {"2": "H_RST", "3": "GND", "4": "B_RST", "5": "VREF"})
-    c.c(13.4, 4.2, "VREF", rot=90)
-    c.c(13.4, 9.4, "VREF", rot=90)
-    c.c(13.4, 14.6, "VREF", rot=90)
-    c.r(7.6, 9.4, "DIR", "GND", "100k", rot=90)
-    c.r(7.6, 14.6, "H_RST", "3V3", "10k", rot=90)
-    series(c, ty, ["B_CLK", "B_DIO", None, "B_RST"], ["T1", "T2", None, "T4"])
-    labels(c, "SWD-4", ["S1 SWCLK  S2 SWDIO  S3 DIR  S4 nRST", "debugprobe rebuilt: DIR pin = S3",
-                        "nRESET open drain", "Target 1.1-5.5 V, VREF from target"])
-    c.save()
-
-
-def od4():
-    """LSF0104 PW (VERIFY pinout: GND 1, VREFA 2, A1-A4 3-6, B4-B1 9-12, VREFB 13, EN 14).
-    A = target (lower voltage side, direct: no series R on open drain), B = host 3V3 through 200 k (LSF bias).
-    Pull-ups: host 10 k, target 4k7 on a jumper. Limitation: VREFA < VREFB, target below 3.3 V (5 V: open item)."""
-    c = Board("lk-od4", BRICK_W, BRICK_H)
-    c.outline()
-    host_side(c, "OD-4", {n: f"H{n}" for n in range(1, 5)})
-    ty = target_side(c, {n: f"T{n}" for n in range(1, 5)}, ["SDA", "SCL", "IO3", "IO4"])
-    c.add("U", TSSOP14, 10.6, 9.0, 0, "LSF0104",
-          {"1": "GND", "2": "VREF", "3": "T1", "4": "T2", "5": "T3", "6": "T4",
-           "12": "H1", "11": "H2", "10": "H3", "9": "H4", "13": "VREFB", "14": "VREFB"})
-    c.r(8.4, 3.4, "3V3", "VREFB", "200k", rot=90)
-    c.c(10.4, 3.4, "VREFB", rot=90)
-    c.c(12.4, 3.4, "VREF", rot=90)
-    # host pull-ups 10 k: one 4 x 0603 convex array (R1-R4 pads 1-4 / 8-5)
-    c.add("RN", "Resistor_SMD:R_Array_Convex_4x0603", 5.0, 10.0, 0, "4x10k",
-          {"1": "H1", "2": "H2", "3": "H3", "4": "H4", "8": "3V3", "7": "3V3", "6": "3V3", "5": "3V3"})
-    for i in range(4):
-        c.r(X_R, ty[i + 1], f"T{i + 1}", "PU_T", "4k7")
-    c.add("JP", HDR_V.format(2), 8.6, 17.4, 0, "PU TARGET", {"1": "PU_T", "2": "VREF"})
-    c.text("PU", 10.6, 18.6, 0.55)
-    labels(c, "OD-4", ["I2C · SMBus · 1-Wire · UPDI · SWIM", "LSF0104, both directions", "Target 0.95-3.3 V (VREF < 3V3)",
-                       "PU jumper: target pull-ups 4k7"])
+    c.add("U", SOT23_6, 11.0, 9.4, 0, "SN74LXC1T45 DIO (reversed)",
+          {"1": "VREF", "2": "GND", "3": "B_DIO", "4": "H_DIO", "5": "OEN", "6": "3V3"})
+    c.add("U", SOT23_5, 11.0, 14.0, 0, "SN74LVC1G07", {"2": "H_RST", "3": "GND", "4": "B_RST", "5": "VREF"})
+    c.c(14.4, 4.4, "VREF", rot=90)
+    c.c(14.4, 9.4, "3V3", rot=90)
+    c.c(16.1, 9.4, "VREF", rot=90)
+    c.c(14.4, 14.0, "VREF", rot=90)
+    c.r(7.2, 7.6, "OEN", "3V3", "100k", rot=90)            # idle = read (beats the LXC internal pull-down)
+    c.r(7.2, 11.6, "H_RST", "3V3", "10k", rot=90)
+    c.r(X_PU, ty[3], "T3", "VREF", "100k")                  # SWDIO idle high on the target side
+    series(c, ty, [None, "B_CLK", "B_DIO", "B_RST"], [None, "T2", "T3", "T4"])
+    vref_block(c, 18.6, en=False)
+    labels(c, "SWD-4", ["debugprobe PROBE_IO_OEN", "S1 OEn  S2 SWCLK  S3 SWDIO  S4 nRST",
+                        "SWDI = SWDIO pin (GP4)", "Target 1.65-5.5 V"])
     c.save()
 
 
 def can():
-    """SN65HVD230 D (VERIFY: D 1, GND 2, VCC 3, R 4, Vref 5, CANL 6, CANH 7, Rs 8). 3.3 V from the host.
-    Target: S1 CANH, S2 CANL, GND; 120 R termination on a jumper. No VREF needed (differential bus)."""
+    """Set aside (later). SN65HVD230 D (VERIFY: D 1, GND 2, VCC 3, R 4, Vref 5, CANL 6, CANH 7, Rs 8)."""
     c = Board("lk-can", BRICK_W, BRICK_H)
     c.outline()
-    host_side(c, "CAN", {1: "TXD", 2: "RXD"})
-    ty = target_side(c, {1: "CANH", 2: "CANL"}, ["CANH", "CANL", "nc", "nc"], tvs=False, led=False)
+    host_side(c, {1: "TXD", 2: "RXD"})
+    ty = target_side(c, {1: "CANH", 2: "CANL"}, ["CANH", "CANL", "nc", "nc"], tvs=False)
     c.add("U", SOIC8, 11.0, 9.0, 0, "SN65HVD230",
           {"1": "TXD", "2": "GND", "3": "3V3", "4": "RXD", "7": "CANH", "6": "CANL", "8": "RS"})
-    c.c(9.0, 3.4, "3V3", rot=90)
-    c.r(13.0, 3.4, "RS", "GND", "0R", rot=90)            # Rs to GND = high speed; 10 k = slope control
+    c.c(9.0, 3.0, "3V3", rot=90)
+    c.r(13.0, 3.0, "RS", "GND", "0R", rot=90)
     c.r(X_R, ty[1] - 1.3, "CANH", "TERM", "120", rot=90)
-    c.add("JP", HDR_V.format(2), 9.5, 17.8, 90, "TERM 120R", {"1": "TERM", "2": "CANL"})
-    c.text("TERM 120R", 10.8, 20.0, 0.55)
-    labels(c, "CAN", ["CAN 2.0 · can2040 on the Pico", "SN65HVD230, 3.3 V", "S1 TXD  S2 RXD",
-                      "TERM jumper = 120 R across the bus"])
+    c.add("JP", HDR_V.format(2), 9.5, 16.8, 90, "TERM 120R", {"1": "TERM", "2": "CANL"})
+    labels(c, "CAN", ["set aside", "SN65HVD230, 3.3 V", "TERM jumper = 120 R"])
     c.save()
 
 
 def power():
-    """POWER: VBUS from the carrier -> TPS2553 (~150 mA, verified pinout: IN 1, GND 2, EN 3, FAULT 4, ILIM 5, OUT 6)
-    -> adjustable LDO (VERIFY, e.g. TLV75801P DBV: IN 1, GND 2, EN 3, FB 4, OUT 5) or 5 V P-MOSFET bypass
-    -> shunt + INA219 (VERIFY: IN+ 1, IN- 2, GND 3, VS 4, SCL 5, SDA 6, A0 7, A1 8)
-    -> LM66100 (VIN 1, GND 2, CE 3, ST 5, VOUT 6) -> VREF. Output off at power-up, red POWER OUT LED.
-    Host: S1 SDA, S2 SCL (INA219), S3 FAULT; VBUS on the extra 1x2."""
+    """Set aside (later). VBUS -> TPS2553 (~150 mA) -> adj. LDO or 5 V bypass -> INA219 -> LM66100 -> VREF."""
     c = Board("lk-power", 34.0, 34.0)
     c.outline()
-    host_side(c, "POWER", {1: "SDA", 2: "SCL", 3: "FLT"}, extra={"1": "VBUS", "2": "GND"})
-    target_side(c, {}, ["", "", "", ""], esd=False, led=False)
-    c.add("U", SOT23_6, 9.0, 4.5, 0, "TPS2553", {"1": "VBUS", "2": "GND", "3": "EN", "4": "FLT", "5": "ILIM", "6": "V5L"})
-    c.r(9.0, 8.2, "ILIM", "GND", "210k")
-    c.c(6.2, 8.2, "VBUS", "1u", rot=90)
-    c.add("U", SOT23_5, 15.0, 4.5, 0, "LDO adj", {"1": "V5L", "2": "GND", "3": "V5L", "4": "FB", "5": "VLDO"})
-    c.c(12.2, 8.2, "V5L", "1u", rot=90)
-    c.c(18.0, 4.5, "VLDO", "1u", rot=90)
-    c.r(15.0, 8.2, "VLDO", "FB", "124k")
-    c.r(15.0, 10.0, "FB", "GND", "100k")                  # 1.8 V by default
-    c.r(15.0, 11.8, "FB", "S_33", "66k5")                 # in parallel -> 3.3 V
-    c.add("Q", SOT23, 9.5, 12.5, 0, "AO3401 5V bypass", {"1": "S_5", "2": "V5L", "3": "VSW"})
-    c.r(6.0, 12.5, "S_5", "V5L", "100k", rot=90)
-    c.r(19.0, 9.0, "VLDO", "VSW", "0R", rot=90)
-    c.r(19.0, 13.5, "VSW", "VSH", "0R1", rot=90)           # shunt
+    host_side(c, {1: "SDA", 2: "SCL", 3: "FLT"}, extra={"1": "VBUS", "2": "GND"})
+    target_side(c, {}, ["", "", "", ""], esd=False, tvs=False)
+    c.add("U", SOT23_6, 9.0, 5.0, 0, "TPS2553", {"1": "VBUS", "2": "GND", "3": "EN", "4": "FLT", "5": "ILIM", "6": "V5L"})
+    c.r(9.0, 8.6, "ILIM", "GND", "210k")
+    c.add("U", SOT23_5, 15.0, 5.0, 0, "LDO adj", {"1": "V5L", "2": "GND", "3": "V5L", "4": "FB", "5": "VLDO"})
     c.add("U", SOT23_8, 22.4, 11.2, 0, "INA219",
           {"1": "VSW", "2": "VSH", "3": "GND", "4": "3V3", "5": "SCL", "6": "SDA", "7": "GND", "8": "GND"})
     c.add("U", SC70_6, 22.4, 16.0, 0, "LM66100", {"1": "VSH", "2": "GND", "3": "VREF", "5": "GND", "6": "VREF"})
-    c.c(25.0, 16.0, "VREF", "1u", rot=90)
-    c.r(23.6, 18.8, "VREF", "LED_ON", "1k")
-    c.add("LED", LED0603, 27.2, 18.8, 0, "POWER OUT red", {"2": "LED_ON", "1": "GND"})
-    c.text("OUT", 29.8, 18.8, 0.55, bold=True)
-    # VSEL 1.8 / 3.3 / 5 (SP3T, VERIFY pads) and OUT ON/OFF (SPDT), both slide switches at the front edge
-    c.add("SW", "Button_Switch_SMD:SW_SP3T_PCM13", 14.0, 30.2, 0, "VSEL 1.8/3.3/5",
-          {"1": "S_COM", "2": "S_18", "3": "S_33", "4": "S_5"})
+    c.add("SW", "Button_Switch_SMD:SW_SP3T_PCM13", 14.0, 30.2, 0, "VSEL 1.8/3.3/5", {})
     c.add("SW", "Button_Switch_SMD:SW_SPDT_PCM12", 27.0, 30.2, 0, "OUT ON/OFF", {"1": "GND", "2": "EN", "3": "VBUS"})
-    c.r(27.0, 26.0, "EN", "GND", "100k")
-    c.text("1.8  3.3  5 V", 14.0, 26.6, 0.65, bold=True)
-    c.text("OFF  ON", 27.0, 23.8, 0.65, bold=True)
-    c.text("POWER", 10.0, 18.2, 1.3, bold=True)
-    c.text("150 mA · trip = whole board powered", 12.0, 20.4, 0.5)
-    for i, t in enumerate(["levelkit · POWER", "USB 5 V from the carrier (VBUS pins)", "1.8 / 3.3 / 5 V, ~150 mA limit",
-                           "Trip: you are powering the whole board", "Output OFF at power-up", VERSION]):
-        c.text(t, 16.0, 3.0 + i * 1.5, 0.7 if i == 0 else 0.55, back=True, bold=(i == 0))
+    c.text("POWER (set aside)", 10.0, 21.0, 1.1, bold=True)
     c.save()
 
 
@@ -425,13 +400,12 @@ def power():
 PICO_GPIO = {1: 0, 2: 1, 4: 2, 5: 3, 6: 4, 7: 5, 9: 6, 10: 7, 11: 8, 12: 9, 14: 10, 15: 11, 16: 12, 17: 13, 19: 14,
              20: 15, 21: 16, 22: 17, 24: 18, 25: 19, 26: 20, 27: 21, 29: 22, 31: 26, 32: 27, 34: 28}
 PICO_GND = (3, 8, 13, 18, 23, 28, 33, 38)
-SOCKETS = {"A": ([2, 3, 4, 5], 26), "B": ([6, 7, 8, 9], 27), "C": ([16, 17, 18, 19], 28)}
+SOCKETS = {"A": [2, 3, 4, 5], "B": [6, 7, 8, 9], "C": [16, 17, 18, 19]}
 
 
 def carrier():
-    """Pico 2 on sockets; 3 right-angle sockets on the bottom edge = 1x6 Pmod + key gap + 1x2 (ID, GND).
-    Left -> right: VBUS, C, B, A (B and A adjacent: a double-wide brick on B + A gets GP2-9 contiguous).
-    ID: 10 k pull-up to 3V3 + 100 nF, read on GP26/27/28 (ADC)."""
+    """Pico 2 on sockets; 3 plain right-angle 1x6 Pmod sockets on the bottom edge (no ID).
+    Left -> right: VBUS (for POWER, later), C, B, A. B and A side by side: a double-wide brick gets GP2-9."""
     c = Board("lk-carrier", 104.0, 46.0)
     c.outline(2.5)
     pads = {str(p): f"GP{g}" for p, g in PICO_GPIO.items()}
@@ -441,9 +415,9 @@ def carrier():
     pico = c.add("U", "Module:RaspberryPi_Pico_Common_THT", 0, 0, 90, "Raspberry Pi Pico 2 (sockets)", pads)
     c.at_bbox(pico, 48.0, 2.5)
     y_edge = c.h - 1.2
-    pitch = 29.0
+    pitch = 24.0
     for k, s in enumerate(("A", "B", "C")):
-        gps, idgp = SOCKETS[s]
+        gps = SOCKETS[s]
         x_pin1 = 98.0 - pitch * k                      # pin 1 at the right end of each socket
         sp = {"5": "GND", "6": "3V3"}
         sp.update({str(i + 1): f"GP{g}" for i, g in enumerate(gps)})
@@ -451,17 +425,11 @@ def carrier():
         if run[0] > 0:
             f.SetPosition(pcbnew.VECTOR2I(mm(x_pin1 - 5 * P), mm(y_edge)))
         xs = sorted(p.GetPosition().x / 1e6 for p in f.Pads())
-        x_id = xs[0] - 2 * P                           # key gap, then ID (nearer the 1x6), GND
-        g, r2 = c.edge_conn("J", SOCK_H.format(2), x_id, y_edge, "down", f"ID {s}", {"1": f"GP{idgp}", "2": "GND"})
-        if r2[0] > 0:
-            g.SetPosition(pcbnew.VECTOR2I(mm(x_id - P), mm(y_edge)))
-        c.r(x_id - 0.6, c.h - 13.0, f"GP{idgp}", "3V3", "10k", rot=90)
-        c.c(x_id + 1.6, c.h - 13.0, f"GP{idgp}", rot=90)
-        c.c(xs[-1] - 1.0, c.h - 13.0, "3V3", rot=90)
-        c.c(xs[-1] - 3.4, c.h - 13.0, "3V3", "1u", rot=90)
-        c.text(f"{s} · GP{gps[0]}-{gps[-1]} · ID GP{idgp}", (xs[0] + xs[-1]) / 2 - 2.5, c.h - 16.0, 0.9, bold=True)
+        c.c(xs[0] + 1.2, c.h - 13.0, "3V3", rot=90)
+        c.c(xs[0] + 3.4, c.h - 13.0, "3V3", "1u", rot=90)
+        c.text(f"{s} · GP{gps[0]}-{gps[-1]}", (xs[0] + xs[-1]) / 2, c.h - 16.0, 0.9, bold=True)
         c.text("1", xs[-1], c.h - 10.2, 0.7, bold=True)
-    xv = 98.0 - 2 * pitch - 5 * P - 2 * P - 3 * P
+    xv = 98.0 - 2 * pitch - 5 * P - 3 * P
     v, r3 = c.edge_conn("J", SOCK_H.format(2), xv, y_edge, "down", "VBUS", {"1": "VBUS", "2": "GND"})
     if r3[0] > 0:
         v.SetPosition(pcbnew.VECTOR2I(mm(xv - P), mm(y_edge)))
@@ -470,19 +438,19 @@ def carrier():
     c.text("RESET", 40.0, 14.0, 0.8, bold=True)
     c.c(44.0, 20.0, "3V3", "10u")
     c.text("levelkit", 14.0, 7.0, 2.0, bold=True)
-    c.text("carrier · Pico 2 · bricks plug flat", 16.0, 10.2, 0.7)
+    c.text("carrier · Pico 2 · Pmod 1x6 bricks", 16.0, 10.2, 0.7)
     c.text("VREF always from the target", 16.0, 11.8, 0.7)
     for x, y in ((3.5, 3.5), (3.5, 22.0), (c.w - 3.5, 30.0)):
         c.add("H", HOLE, x, y, 0, "M2", {"1": "GND"})
     for i, t in enumerate(["levelkit carrier " + VERSION, "A GP2-5 · B GP6-9 · C GP16-19 · spare GP20/21",
-                           "ID GP26/27/28: 10 k pull-up, brick R to GND", "Socket = Pmod 1x6 + key gap + ID/GND"]):
+                           "Sockets = plain Pmod 1x6 (S1-S4, GND, 3V3)"]):
         c.text(t, 30.0, 18.0 + i * 1.6, 0.8 if i == 0 else 0.65, back=True, bold=(i == 0))
     c.save("Black")
 
 
-BOARDS = {"carrier": carrier, "txu4": txu4, "swd4": swd4, "od4": od4, "can": can, "power": power}
+BOARDS = {"carrier": carrier, "io4": io4, "swd4": swd4, "can": can, "power": power}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for n in os.environ.get("BOARDS", " ".join(BOARDS)).split():
+    for n in os.environ.get("BOARDS", "carrier io4 swd4").split():
         BOARDS[n]()

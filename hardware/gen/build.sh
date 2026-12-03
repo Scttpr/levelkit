@@ -12,7 +12,7 @@ P3D=$(grep -o '/nix/store/[a-z0-9]*-kicad-packages3d-[a-z0-9]*' "$KICAD/bin/kica
 export KICAD_FOOTPRINT_DIR="$FPS/share/kicad/footprints"
 export KICAD10_3DMODEL_DIR="$P3D/share/kicad/3dmodels" KICAD9_3DMODEL_DIR="$P3D/share/kicad/3dmodels"
 export PYTHONPATH="$BASE/lib/python3.14/site-packages"
-export BOARDS="${BOARDS:-carrier txu4 swd4 od4 can power}"
+export BOARDS="${BOARDS:-carrier io4 swd4}"   # can, power: set aside
 nix shell nixpkgs#python3 -c python3 -B mockup.py 2>&1 | grep -v "Debug: Adding duplicate"
 if [[ "${ROUTE:-0}" == 1 ]]; then nix shell nixpkgs#python3 -c python3 -B route.py; fi
 R=../../renders; B=../boards; CLI="$KICAD/bin/kicad-cli"
