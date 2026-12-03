@@ -1,0 +1,6 @@
+# Datasheets : copyright fabricant, récupérables via scripts/fetch-datasheets.sh
+datasheets/*.pdf
+datasheets/txt/
+__pycache__/
+# Dossier des briques : contient les datasheets (copyright fabricant)
+modele/rendus/briques-dossier.pdf

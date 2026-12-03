@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Briques level shifter — explications</title>
+<!-- Source de modele/rendus/briques-vues.pdf (assemblé par modele/briques/vues-pdf.sh, après generer.sh).
+     Contenu tiré de docs/plan-briques.md (v0.3), docs/scenario-pico.md et de modele/briques/generer.py : le mettre à jour avec eux. -->
+<style>
+  @page { size: A4 landscape; margin: 10mm 12mm 10mm 12mm;
+          @bottom-right { content: "Briques level shifter pour Pico v0.3 — maquettes, pas des schémas · ADR-0020 à 0037 · " counter(page); font: 7pt "DejaVu Sans", sans-serif; color: #777; } }
+  :root { --uart: #2f55c9; --spi: #6b2f8f; --jtag: #c8322b; --swd: #3d6b2c; --i2c: #222; --sonde: #8a8f98; --scan: #b8a000; --power: #d2582a; --rs232: #5aa0d8; --host: #444;
+          --ink: #1d1d1f; --mute: #5c5c63; --line: #c9c9cf; --warn: #8a5a00; }
+  body { font: 9pt/1.38 "DejaVu Sans", sans-serif; color: var(--ink); background: #fff; margin: 0; }
+  section { page-break-after: always; }
+  section:last-child { page-break-after: auto; }
+  h1 { font-size: 16pt; margin: 0 0 1.5mm; }
+  h1 small { font-size: 9pt; font-weight: normal; color: var(--mute); margin-left: 3mm; }
+  h2 { font-size: 10.5pt; margin: 3mm 0 1mm; }
+  p { margin: 0 0 1.5mm; }
+  ul, ol { margin: 0 0 1.5mm; padding-left: 5mm; }
+  li { margin-bottom: 0.6mm; }
+  .cols { display: flex; gap: 6mm; }
+  .cols > div { flex: 1; }
+  .box { border-left: 3px solid var(--line); padding: 1mm 0 1mm 3mm; margin-bottom: 2mm; }
+  .box.r { border-color: var(--jtag); }
+  table { border-collapse: collapse; width: 100%; font-size: 7.8pt; line-height: 1.28; }
+  th, td { text-align: left; vertical-align: top; padding: 0.6mm 1.5mm; border-bottom: 0.3pt solid var(--line); }
+  th { background: #f2f2f4; }
+  td.m { font-family: "DejaVu Sans Mono", monospace; font-size: 7.3pt; white-space: nowrap; }
+  .src { color: var(--mute); font-size: 7pt; }
+  .warn { color: var(--warn); }
+  .pill { display: inline-block; padding: 0 1.8mm; border-radius: 1.2mm; color: #fff; font-weight: bold; font-size: 7.6pt; }
+  .uart { background: var(--uart); } .spi { background: var(--spi); } .jtag { background: var(--jtag); }
+  .swd { background: var(--swd); } .i2c { background: var(--i2c); } .sonde { background: var(--sonde); }
+  .scan { background: var(--scan); } .power { background: var(--power); } .rs232 { background: var(--rs232); } .host { background: var(--host); }
+  .galerie { display: flex; flex-wrap: wrap; gap: 2.5mm; justify-content: center; }
+  .galerie figure { width: 50mm; margin: 0; text-align: center; }
+  .galerie img { width: 50mm; border-radius: 2mm; }
+  .galerie figcaption { font-size: 7.4pt; margin-top: 0.5mm; }
+  .vues { display: flex; gap: 4mm; }
+  .vues img { width: 100%; border-radius: 2mm; }
+  .vues > div { flex: 1; }
+  svg text { font-family: "DejaVu Sans", sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- ───────────── Page 1 : la famille ───────────── -->
+<section>
+<h1>Briques level shifter pour Pico <small>v0.3 · une porte-Pico, un bus Pmod, une brique par protocole · on enfiche, on ne câble plus</small></h1>
+<div class="galerie">
+  <figure><img src="../rendus/br-host-pico-3d.png"><figcaption><span class="pill host">HOST-PICO</span> ports A · B · C</figcaption></figure>
+  <figure><img src="../rendus/br-swd-3d.png"><figcaption><span class="pill swd">SWD</span> sens commandé + UART</figcaption></figure>
+  <figure><img src="../rendus/br-uart-3d.png"><figcaption><span class="pill uart">UART</span> TXU0204 · FTDI</figcaption></figure>
+  <figure><img src="../rendus/br-spi-3d.png"><figcaption><span class="pill spi">SPI</span> TXU0304 · SOIC-8</figcaption></figure>
+  <figure><img src="../rendus/br-jtag-3d.png"><figcaption><span class="pill jtag">JTAG</span> + nRESET, nTRST</figcaption></figure>
+  <figure><img src="../rendus/br-i2c-3d.png"><figcaption><span class="pill i2c">I²C</span> TCA9517 · 0,9-5,5 V</figcaption></figure>
+  <figure><img src="../rendus/br-sonde-3d.png"><figcaption><span class="pill sonde">PROBE</span> 8 voies · IN / THRU · écoute, sans ARM</figcaption></figure>
+  <figure><img src="../rendus/br-scan-3d.png"><figcaption><span class="pill scan">SCAN</span> 16 voies · 1,4-3,3 V</figcaption></figure>
+  <figure><img src="../rendus/br-power-3d.png"><figcaption><span class="pill power">POWER</span> 1,8-5 V · 130/300 mA</figcaption></figure>
+  <figure><img src="../rendus/br-rs232-3d.png"><figcaption><span class="pill rs232">RS232</span> MAX3232E · DE-9</figcaption></figure>
+</div>
+<p class="src" style="text-align:center">Sérigraphie en anglais (ADR-0022). Couleur du vernis = identité de la brique. Maquettes générées par <code>modele/briques/generer.py</code>, contrôlées par <code>verifier.py</code> (aucun écart avec le plan).</p>
+</section>
+
+<!-- ───────────── Page 2 : LS-bus et porte-Pico ───────────── -->
+<section>
+<h1>Le LS-bus et la porte-Pico <small>ADR-0023 · format Pmod 12 broches des deux côtés de chaque brique</small></h1>
+<svg viewBox="0 0 1000 200" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <style>.t{font-size:13px;fill:#1d1d1f}.s{font-size:11px;fill:#5c5c63}.b{font-weight:bold}.w{stroke:#1d1d1f;stroke-width:1.6;fill:none}.o{stroke:#999;stroke-width:1.2;fill:#fff;stroke-dasharray:4 3}</style>
+  <rect x="10" y="40" width="150" height="120" rx="6" fill="#f2f2f4" stroke="#1d1d1f"/><text x="85" y="65" class="t b" text-anchor="middle">Pico</text><text x="85" y="85" class="s" text-anchor="middle">firmware du protocole</text><text x="85" y="103" class="s" text-anchor="middle">sur HOST-PICO</text><text x="85" y="125" class="s" text-anchor="middle">port A / B / C</text>
+  <rect x="220" y="40" width="250" height="120" rx="6" fill="#fff" stroke="#1d1d1f" stroke-width="2"/><text x="345" y="65" class="t b" text-anchor="middle">BRIQUE</text><text x="345" y="88" class="s" text-anchor="middle">LS-bus HOST (coudé) → 180 Ω</text><text x="345" y="106" class="s" text-anchor="middle">→ translateur → 220 Ω → ESD</text><text x="345" y="124" class="s" text-anchor="middle">ARM (47 Ω) + LED rouge · connecteur</text>
+  <rect x="530" y="60" width="100" height="80" rx="6" class="o"/><text x="580" y="95" class="t b" text-anchor="middle">POWER</text><text x="580" y="113" class="s" text-anchor="middle">fournit VREF</text>
+  <rect x="680" y="60" width="100" height="80" rx="6" class="o"/><text x="730" y="95" class="t b" text-anchor="middle">PROBE</text><text x="730" y="113" class="s" text-anchor="middle">écoute</text>
+  <rect x="840" y="40" width="150" height="120" rx="6" fill="#f2f2f4" stroke="#1d1d1f"/><text x="915" y="70" class="t b" text-anchor="middle">CIBLE</text><text x="915" y="92" class="s" text-anchor="middle">1,1-5,5 V</text>
+  <path class="w" d="M160 100H220M470 100H530M630 100H680M780 100H840"/>
+  <text x="190" y="92" class="s" text-anchor="middle">Pmod</text><text x="500" y="92" class="s" text-anchor="middle">nappe</text><text x="655" y="92" class="s" text-anchor="middle">THRU</text><text x="810" y="92" class="s" text-anchor="middle">THRU</text>
+  <text x="500" y="190" class="s" text-anchor="middle">Un signal garde sa position Sn de bout en bout ; POWER et PROBE ont deux LS-bus côté cible (IN et THRU) et s'insèrent dans la chaîne sans recâbler.</text>
+</svg>
+<div class="cols">
+<div>
+<h2>Brochage du LS-bus</h2>
+<table><tr><th>Pmod</th><td class="m">1</td><td class="m">2</td><td class="m">3</td><td class="m">4</td><td class="m">5</td><td class="m">6</td><td class="m">7</td><td class="m">8</td><td class="m">9</td><td class="m">10</td><td class="m">11</td><td class="m">12</td></tr>
+<tr><th>LS-bus</th><td>S1</td><td>S2</td><td>S3</td><td>S4</td><td>GND</td><td>VREF</td><td>S5</td><td>S6</td><td>S7</td><td>S8</td><td>GND</td><td>VREF</td></tr></table>
+<ul>
+  <li><b>HOST</b> : barrette mâle coudée au bord bas ; la brique se tient <b>debout</b> dans la prise droite de la porte-Pico (couchée dans une prise coudée de carte FPGA). VREF = 3,3 V de l'hôte.</li>
+  <li><b>Ancrage</b> 2 × 2 à la masse sur le même bord : tenue et détrompage (ADR-0030).</li>
+  <li><b>TARGET</b> : embase 2 × 6 à détrompeur (box header) coudée, nappe IDC à ergot (ADR-0031, à trancher), et connecteurs du protocole au bord haut ; VREF = alimentation de la cible (ou fournie par POWER). Cortex 10 sans broche 7.</li>
+  <li><b>ARM</b> (EG1224 traversant, 47 Ω de source) et LED ARMED rouge au bord avant, face à l'utilisateur ; la PROBE n'en a pas (ADR-0034).</li>
+  <li><b>États par défaut</b> : toute entrée de commande et toute ligne active-bas a un tirage vers son état inactif (ADR-0031).</li>
+</ul>
+</div>
+<div>
+<h2>Porte-Pico HOST-PICO</h2>
+<table>
+<tr><th>Port</th><th>S1 → S8</th><th>Prise</th><th>Briques</th></tr>
+<tr><td><b>A</b></td><td class="m">GP0 … GP7</td><td>1ʳᵉ, droite</td><td>SWD, UART, SPI, I²C, RS232, SCAN 1-8</td></tr>
+<tr><td><b>B</b></td><td class="m">GP8 … GP15</td><td>2ᵉ, à 22,86 mm</td><td>SCAN 9-16, UART (uart0), PROBE</td></tr>
+<tr><td><b>C</b></td><td class="m">GP16 … GP22, GP26</td><td>3ᵉ, à 22,86 mm</td><td>JTAG, 2ᵉ PROBE</td></tr>
+</table>
+<p>Prises droites parallèles : briques debout côte à côte, une prise d'ancrage 2 × 2 par port ; la SCAN se pose à plat sur A + B. VREF des ports = 3V3(OUT), broche 36. Cavaliers BT MODE (GP26/27/28 → 1 kΩ → GND) pour blueTag, 100 nF + 1 µF au ras de chaque port, bouton RESET.</p>
+<p class="src">Les ports suivent les blocs de GPIO des firmwares : serprog GP1-4, debugprobe GP1-5, dirtyJtag GP16-21, blueTag GP0-15, logicanalyzer à partir de GP2.</p>
+</div>
+</div>
+</section>
+
+<!-- ───────────── Page 3 : choisir sa brique ───────────── -->
+<section>
+<h1>Choisir sa brique <small>le firmware donne le port, la brique donne le connecteur</small></h1>
+<table>
+<tr><th>Brique</th><th>Port</th><th>Firmware (build)</th><th>Sn utilisés</th><th>Plage cible</th><th>Côté cible</th></tr>
+<tr><td><span class="pill swd">SWD</span></td><td>A</td><td>debugprobe, build LS-SWD (<code>firmware/debugprobe/</code>)</td><td class="m">S1 OEn S2 SWCLK S3 SWDIO S4 SWDI S5 TX S6 RX S7 nRST S8 SWO</td><td>1,1-5,5 V</td><td>Cortex 10 (sans broche 7), UART 1×4</td></tr>
+<tr><td><span class="pill uart">UART</span></td><td>A / B</td><td>debugprobe, pico-uart-bridge, dirtyJtag (d'origine)</td><td class="m">S5 TX S6 RX S7 CTS S8 RTS</td><td>1,1-5,5 V</td><td>FTDI 6 broches</td></tr>
+<tr><td><span class="pill spi">SPI</span></td><td>A</td><td>pico-serprog (d'origine)</td><td class="m">S2 CS S3 SCK S4 MOSI S5 MISO</td><td>1,1-5,5 V</td><td>pince SOIC-8</td></tr>
+<tr><td><span class="pill jtag">JTAG</span></td><td>C</td><td>pico-dirtyJtag (d'origine)</td><td class="m">S1 TDI S2 TDO S3 TCK S4 TMS S5 nRST S6 nTRST</td><td>1,1-5,5 V</td><td>Cortex 10</td></tr>
+<tr><td><span class="pill i2c">I²C</span></td><td>A</td><td>i2c-tiny-usb (d'origine)</td><td class="m">S3 SDA S4 SCL</td><td>0,9-5,5 V</td><td>Qwiic</td></tr>
+<tr><td><span class="pill sonde">PROBE</span></td><td>B / C</td><td>logicanalyzer (voies 7-14 sur B, ou INPUT_PIN_BASE 8)</td><td class="m">S1-S8 ← cible (écoute, sans ARM)</td><td>1,1-5,5 V</td><td>LS-bus IN / THRU</td></tr>
+<tr><td><span class="pill scan">SCAN</span></td><td>A + B</td><td>blueTag (d'origine)</td><td class="m">16 voies bidirectionnelles</td><td class="warn">1,4-3,3 V</td><td>2 LS-bus, sondes 2×10</td></tr>
+<tr><td><span class="pill power">POWER</span></td><td>—</td><td>USB-C 5 V</td><td class="m">VREF fourni</td><td>1,8 / 2,5 / 3,3 / 5 V</td><td>LS-bus IN / THRU, VOUT</td></tr>
+<tr><td><span class="pill rs232">RS232</span></td><td>A</td><td>comme UART</td><td class="m">S5 TX S6 RX S7 CTS S8 RTS</td><td>±RS-232</td><td>DE-9 (bouclages RTS-CTS, DTR-DSR/DCD)</td></tr>
+</table>
+<div class="cols" style="margin-top:3mm">
+<div>
+<h2>Combinaisons</h2>
+<ul>
+  <li>SWD + console : la brique SWD seule.</li>
+  <li>JTAG + console : JTAG sur C, UART sur A ou B (dirtyJtag d'origine).</li>
+  <li>Flash seule : SPI → nappe → POWER (1.8) → pince.</li>
+  <li>Écouter un bus : PROBE IN sur le LS-bus cible d'une brique, sur le Pico analyseur (port B).</li>
+</ul>
+</div>
+<div>
+<h2>Procédure (au dos)</h2>
+<ol><li>Mesurer la cible.</li><li>ARM sur OFF (OUT sur OFF pour POWER ; la PROBE n'a pas d'ARM).</li><li>Enficher la brique, puis brancher la cible.</li><li>ARM sur ON : LED ARMED.</li></ol>
+<p class="src">Sur OFF, rien n'est piloté vers la cible (OE / EN à la masse, tampons hors tension).</p>
+</div>
+</div>
+</section>
+
+<!-- ───────────── Page 4 : SWD à sens commandé ───────────── -->
+<section>
+<h1><span class="pill swd">SWD</span> à sens commandé <small>ADR-0024 · debugprobe <code>PROBE_IO_OEN</code> · SN74LXC1T45</small></h1>
+<div class="cols">
+<div>
+<h2>Ce que fait debugprobe</h2>
+<ul>
+  <li>4 broches consécutives : SWDIOEN (actif bas), SWCLK, SWDIO (sortie), SWDI (entrée) <span class="src">board_example_config.h</span>.</li>
+  <li>SWDIOEN = 0 pendant l'écriture, 1 en lecture, au retournement et au repos <span class="src">src/probe_oen.pio</span>.</li>
+  <li>SWDIO passe en entrée pour les lectures <span class="src">probe.c, out_en</span>.</li>
+</ul>
+<h2>Ce que fait la brique</h2>
+<ul>
+  <li>SWDIO et SWDI, chacun par 180 Ω, sur le côté A du LXC1T45 (VCCA = 3,3 V hôte, VCCB = cible).</li>
+  <li>DIR = NON(SWDIOEN) par un LVC1G04 : écriture → A → B ; sinon B → A.</li>
+  <li>Pico absent ou en reset, SWDIOEN est tiré haut (10 kΩ, plus fort que le pull-down du RP2040) : la cible pilote, l'outil écoute ; l'entrée nRESET est tirée haut (10 kΩ) : cible relâchée.</li>
+  <li>Le 1G04 et le 1G07 (nRESET) sont alimentés par le net ARM : sur OFF, DIR est tenu bas (100 kΩ) et nRESET passe en haute impédance.</li>
+  <li>220 Ω côté cible ; RX tirée à VT par 100 kΩ.</li>
+</ul>
+</div>
+<div>
+<h2>Performances</h2>
+<table>
+<tr><td>Plage cible</td><td>1,1-5,5 V, ordre libre</td></tr>
+<tr><td>Cortex 10</td><td>à toutes les tensions</td></tr>
+<tr><td>SWCLK</td><td>≤ 4 MHz à 1,2 V · ≤ 10 MHz à 1,8 V (audit E-SWD-05, ⚠ à mesurer)</td></tr>
+<tr><td>Firmware</td><td>build LS-SWD (fichier de carte)</td></tr>
+</table>
+<p class="warn">⚠ Build non essayé : premier essai de l'étape 0.</p>
+</div>
+</div>
+</section>
+
+<!-- ───────────── Pages de vues ───────────── -->
+<section><h1><span class="pill host">HOST-PICO</span> dessus · dessous <small>br-host-pico · 96 × 76 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-host-pico-dessus.png"></div><div><img src="../rendus/br-host-pico-dessous.png"></div></div></section>
+<section><h1><span class="pill swd">SWD</span> dessus · dessous <small>br-swd · 64 × 50 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-swd-dessus.png"></div><div><img src="../rendus/br-swd-dessous.png"></div></div></section>
+<section><h1><span class="pill uart">UART</span> dessus · dessous <small>br-uart · 60 × 48 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-uart-dessus.png"></div><div><img src="../rendus/br-uart-dessous.png"></div></div></section>
+<section><h1><span class="pill spi">SPI</span> dessus · dessous <small>br-spi · 60 × 48 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-spi-dessus.png"></div><div><img src="../rendus/br-spi-dessous.png"></div></div></section>
+<section><h1><span class="pill jtag">JTAG</span> dessus · dessous <small>br-jtag · 64 × 50 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-jtag-dessus.png"></div><div><img src="../rendus/br-jtag-dessous.png"></div></div></section>
+<section><h1><span class="pill i2c">I²C</span> dessus · dessous <small>br-i2c · 56 × 46 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-i2c-dessus.png"></div><div><img src="../rendus/br-i2c-dessous.png"></div></div></section>
+<section><h1><span class="pill sonde">PROBE</span> dessus · dessous <small>br-sonde · 64 × 56 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-sonde-dessus.png"></div><div><img src="../rendus/br-sonde-dessous.png"></div></div></section>
+<section><h1><span class="pill scan">SCAN</span> dessus · dessous <small>br-scan · 49 × 70 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-scan-dessus.png"></div><div><img src="../rendus/br-scan-dessous.png"></div></div></section>
+<section><h1><span class="pill power">POWER</span> dessus · dessous <small>br-power · 66 × 54 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-power-dessus.png"></div><div><img src="../rendus/br-power-dessous.png"></div></div></section>
+<section><h1><span class="pill rs232">RS232</span> dessus · dessous <small>br-rs232 · 64 × 58 mm</small></h1>
+<div class="vues"><div><img src="../rendus/br-rs232-dessus.png"></div><div><img src="../rendus/br-rs232-dessous.png"></div></div></section>
+
+</body>
+</html>

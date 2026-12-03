@@ -1,0 +1,7 @@
+__pycache__/
+*.step
+*.kicad_prl
+*-backups/
+fp-info-cache
+# manufacturer datasheets (copyright)
+datasheets/
