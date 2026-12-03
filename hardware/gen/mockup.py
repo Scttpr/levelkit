@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """levelkit: 3D mock-ups of the first-order boards (KiCad pcbnew API).
 
-THIS IS A MOCK-UP for a first look, not the design. The real boards will be drawn by hand in KiCad
+THIS IS A MOCK-UP for a first look, not the design (v0.3: IO-4 only; carrier next; CAN, POWER set aside). The real boards will be drawn by hand in KiCad
 (schematic + layout, see docs/plan.md). Placement, nets and sizes follow the plan; pinouts marked
 "VERIFY" are not yet checked against the datasheet.
 
@@ -17,7 +17,7 @@ import pcbnew
 FP_DIR = Path(os.environ["KICAD_FOOTPRINT_DIR"])
 OUT = Path(__file__).resolve().parents[1] / "boards"
 P = 2.54
-VERSION = "v0.2 mock-up"
+VERSION = "v0.3 mock-up"
 
 R0603 = "Resistor_SMD:R_0603_1608Metric"
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
@@ -268,22 +268,6 @@ def target_side(c, sig, labels, esd=True, tvs=True):
     return ys
 
 
-def vref_block(c, x0, en=True):
-    """'VREF present' detector, shared by every brick. Q1 (low-Vth N-MOSFET, Vgs(th) <= 1 V) gate = VREF:
-    VREF present -> Q1 on -> NX low -> LED lit (from 3V3, so it also works at 1.8 V) and Q2 off -> EN pulled high.
-    VREF absent -> Q1 off -> NX high -> Q2 on -> EN low. Two gain stages give a sharp EN edge (LSF0204 EN wants
-    <= 10 ns/V)."""
-    y = Y_ROW
-    c.add("Q", SOT23, x0, y, 0, "Q1 low-Vth NMOS", {"1": "VREF", "2": "GND", "3": "NX"})
-    c.r(x0 + 3.6, y - 1.0, "NX", "3V3", "100k")
-    c.r(x0 + 3.6, y + 1.0, "LED_A", "3V3", "1k")
-    c.add("LED", LED0603, x0 + 7.0, y - 1.0, 0, "VREF green", {"1": "NX", "2": "LED_A"})
-    if en:
-        c.add("Q", SOT23, x0 + 10.6, y, 0, "Q2 low-Vth NMOS", {"1": "NX", "2": "GND", "3": "EN"})
-        c.r(x0 + 7.0, y + 1.0, "EN", "3V3", "100k")
-    c.text("VREF", x0 + 7.0, y - 2.4, 0.55)
-
-
 def series(c, ys, nets_in, nets_out, value="220"):
     for n, (a, b) in enumerate(zip(nets_in, nets_out), start=1):
         if a and b:
@@ -298,67 +282,95 @@ def labels(c, title, back_lines):
 
 # ---------------------------------------------------------------- bricks
 def io4():
-    """IO-4: one PCB, two populations. TXU0104/0204/0304 (SCES937B/936A/935A) and LSF0204 (SLVSCP5H) share the PW
-    pinout: pin 1 supply/ref A, A1-A4 2-5, NC 6, GND 7, OE/EN (active high) 8, NC 9, B4-B1 10-13, pin 14 supply/ref B.
-    A = host, B = target. Channels 2 and 3 are crossed (S2 = ch3, S3 = ch2) so a TXU0204 gives out, in, out, in:
-    a hardware UART (TX even GPIO, RX odd) fits on any socket.
-      TXU population: pin 1 = 3V3 (0 R), pin 14 = VREF (0 R), 220 R series, no pull-ups.
-      LSF population: pin 1 = Vref_A 1.18 V (18 k / 10 k from 3V3), pin 14 = Vref_B = 3V3 (internal 200 k),
-                      0 R series, host pull-ups 4 x 10 k, target pull-ups 4 x 4k7 on a jumper."""
-    c = Board("lk-io4", BRICK_W, BRICK_H)
+    """IO-4 v0.3: TXU0x04 AND LSF0204 both fitted, in parallel on the same lines, one DPDT slide switch picks the
+    active chip. Vertical 1x6 headers on both edges (pins up).
+
+    Both chips share the PW pinout (SCES935A/936A/937B, SLVSCP5H): pin 1 supply/ref A, A1-A4 2-5, NC 6, GND 7,
+    OE/EN active high 8, NC 9, B4-B1 10-13, pin 14 supply/ref B. A = host, B = target. Channels 2 and 3 crossed
+    (S2 = ch3, S3 = ch2): a TXU0204 gives out, in, out, in, so a hardware UART (TX even GPIO) fits any socket.
+      U1 TXU0204 or TXU0304 (assembly choice): VCCA = 3V3, VCCB = VREF, B -> 220 R -> target.
+      U2 LSF0204: Vref_A = 1.18 V (18 k / 10 k from 3V3), Vref_B = 3V3 (200 k inside), B -> target directly.
+      U3 SN74LXC1T45 = 'VREF present' detector: VCCA = A = DIR = VREF, VCCB = 3V3, B = EN_RAW. VREF present ->
+         EN_RAW driven to 3V3 with a sharp edge (LSF0204 EN wants <= 10 ns/V); VREF < 100 mV or floating -> B
+         high-Z (VCC isolation, SCES934A) -> 100 k pulls EN_RAW low. EN_RAW also lights the VREF LED (works from
+         1.1 V targets).
+      SW1 DPDT (C&K JS202011): pole A routes EN_RAW to U1 OE (TXU) or U2 EN (LSF), the other one held low by 100 k;
+         pole B connects the target pull-ups (4 x 4k7) to VREF in LSF position only.
+      Host pull-ups 4 x 4k7 always fitted (harmless for the TXU, needed by the LSF; idle-high UART RX when off).
+    Target side: TPD4E1U06 ESD, VREF via 22 R fuse resistor, 5 V TVS, 100 k bleed."""
+    W, H, TY = 44.0, 24.0, 3.6                     # TY = y of pin 6 (top); pin 1 is 5 pitches lower
+    c = Board("lk-io4", W, H)
     c.outline()
-    hy = host_side(c, {n: f"H{n}" for n in range(1, 5)})
-    ty = target_side(c, {n: f"T{n}" for n in range(1, 5)}, ["S1", "S2", "S3", "S4"])
-    c.add("U", TSSOP14, 11.4, 9.0, 0, "TXU0x04 | LSF0204",
-          {"1": "PIN_A", "2": "H1", "3": "H3", "4": "H2", "5": "H4", "7": "GND", "8": "EN",
-           "13": "B1", "12": "B3", "11": "B2", "10": "B4", "14": "PIN_B"})
-    # pin 1 / pin 14 options (top row)
-    c.r(7.8, 3.6, "3V3", "PIN_A", "0R | 18k", rot=90)
-    c.r(9.5, 3.6, "PIN_A", "GND", "DNP | 10k", rot=90)
-    c.c(11.2, 3.6, "PIN_A", rot=90)
-    c.r(12.9, 3.6, "VREF", "PIN_B", "0R | DNP", rot=90)
-    c.r(14.6, 3.6, "3V3", "PIN_B", "DNP | 0R", rot=90)
-    c.c(16.3, 3.6, "PIN_B", rot=90)
-    # host pull-ups (LSF only)
-    c.add("RN", "Resistor_SMD:R_Array_Convex_4x0603", 5.0, 11.4, 90, "4x10k (LSF)",
+    xh, xt = 1.6, W - 1.6
+    host = {"1": "H1", "2": "H2", "3": "H3", "4": "H4", "5": "GND", "6": "3V3"}
+    targ = {"1": "T1", "2": "T2", "3": "T3", "4": "T4", "5": "GND", "6": "VREF_T"}
+    fh = c.add("J", HDR_V.format(6), xh, TY + 5 * P, 180, "HOST Pmod 1x6 (pins up)", host)
+    c.add("J", HDR_V.format(6), xt, TY + 5 * P, 180, "TARGET 1x6 Dupont (pins up)", targ)
+    ys = {int(p.GetNumber()): p.GetPosition().y / 1e6 for p in fh.Pads()}
+    for i, t in enumerate(["S1", "S2", "S3", "S4", "GND", "VREF"]):
+        c.text(t, xt - 3.4, ys[i + 1], 0.6)
+        c.text(t, xt - 3.4, ys[i + 1], 0.6, back=True)
+    for i, t in enumerate(["S1", "S2", "S3", "S4", "GND", "3V3"]):
+        c.text(t, xh + 3.0, ys[i + 1], 0.5, back=True)
+    c.text("1", xt, ys[1] + 1.9, 0.6, bold=True)
+    c.text("1", xh, ys[1] + 1.9, 0.6, bold=True)
+    c.text("HOST", xh, 1.0, 0.55)
+    c.text("TARGET", xt - 1.0, 1.0, 0.55)
+
+    # host side: decoupling + 4 x 4k7 pull-ups (always fitted)
+    c.c(5.4, 2.4, "3V3")
+    c.add("RN", "Resistor_SMD:R_Array_Convex_4x0603", 6.0, 12.0, 90, "4x4k7 host PU",
           {"1": "H1", "2": "H2", "3": "H3", "4": "H4", "8": "3V3", "7": "3V3", "6": "3V3", "5": "3V3"})
-    series(c, ty, ["B1", "B2", "B3", "B4"], ["T1", "T2", "T3", "T4"], "220 | 0R")
-    for i in range(4):
-        c.r(X_PU, ty[i + 1], f"T{i + 1}", "PU_T", "4k7 (LSF)")
-    c.add("JP", HDR_V.format(2), 19.2, 3.0, 90, "PU TARGET", {"1": "PU_T", "2": "VREF"})
-    vref_block(c, 5.0, en=True)
-    labels(c, "IO-4", ["TXU: UART (0204) · SPI/JTAG/ISP (0304)", "TXU0104: 4 outputs (not a probe)",
-                       "LSF0204: I2C · SMBus · 1-Wire · UPDI · probe", "S2/S3 crossed: 0204 = out,in,out,in",
-                       "TXU 1.1-5.5 V · LSF ~1.5-5 V target"])
-    c.save()
 
-
-def swd4():
-    """SWD-4 v2, debugprobe PROBE_IO_OEN (probe_oen.pio: OEn pin 0, SWCLK pin 1, SWDIO pin 2, SWDI pin 3).
-    S1 OEn (GP2, active low: low = Pico writes), S2 SWCLK (GP3), S3 SWDIO = SWDI (GP4), S4 nRESET (GP5,
-    PROBE_PIN_RESET). SN74LXC1T45 DBV (SCES934A): VCCA 1, GND 2, A 3, B 4, DIR 5 (high = A->B, ref VCCA), VCCB 6.
-    SWDIO LXC mounted backwards (A = target, VCCA = VREF; B = Pico, VCCB = 3V3): DIR high = target -> Pico = read,
-    which is OEn high. No inverter. SN74LVC1G07 DBV (SCES296AG): A 2, GND 3, Y 4, VCC 5. Target 1.65-5.5 V."""
-    c = Board("lk-swd4", BRICK_W, BRICK_H)
-    c.outline()
-    host_side(c, {1: "OEN", 2: "H_CLK", 3: "H_DIO", 4: "H_RST"})
-    ty = target_side(c, {2: "T2", 3: "T3", 4: "T4"}, ["nc", "SWCLK", "SWDIO", "nRST"])
-    c.add("U", SOT23_6, 11.0, 4.4, 0, "SN74LXC1T45 CLK",
-          {"1": "3V3", "2": "GND", "3": "H_CLK", "4": "B_CLK", "5": "3V3", "6": "VREF"})
-    c.add("U", SOT23_6, 11.0, 9.4, 0, "SN74LXC1T45 DIO (reversed)",
-          {"1": "VREF", "2": "GND", "3": "B_DIO", "4": "H_DIO", "5": "OEN", "6": "3V3"})
-    c.add("U", SOT23_5, 11.0, 14.0, 0, "SN74LVC1G07", {"2": "H_RST", "3": "GND", "4": "B_RST", "5": "VREF"})
-    c.c(14.4, 4.4, "VREF", rot=90)
-    c.c(14.4, 9.4, "3V3", rot=90)
-    c.c(16.1, 9.4, "VREF", rot=90)
-    c.c(14.4, 14.0, "VREF", rot=90)
-    c.r(7.2, 7.6, "OEN", "3V3", "100k", rot=90)            # idle = read (beats the LXC internal pull-down)
-    c.r(7.2, 11.6, "H_RST", "3V3", "10k", rot=90)
-    c.r(X_PU, ty[3], "T3", "VREF", "100k")                  # SWDIO idle high on the target side
-    series(c, ty, [None, "B_CLK", "B_DIO", "B_RST"], [None, "T2", "T3", "T4"])
-    vref_block(c, 18.6, en=False)
-    labels(c, "SWD-4", ["debugprobe PROBE_IO_OEN", "S1 OEn  S2 SWCLK  S3 SWDIO  S4 nRST",
-                        "SWDI = SWDIO pin (GP4)", "Target 1.65-5.5 V"])
+    # U1 TXU (top) and U2 LSF (bottom), crossed channels 2/3 on both
+    a_side = {"2": "H1", "3": "H3", "4": "H2", "5": "H4", "7": "GND"}
+    c.add("U", TSSOP14, 12.8, 7.2, 0, "TXU0204 | TXU0304",
+          {**a_side, "1": "3V3", "8": "OE_TXU", "13": "XB1", "12": "XB3", "11": "XB2", "10": "XB4", "14": "VREF"})
+    c.add("U", TSSOP14, 12.8, 15.4, 0, "LSF0204",
+          {**a_side, "1": "VA", "8": "EN_LSF", "13": "T1", "12": "T3", "11": "T2", "10": "T4", "14": "3V3"})
+    c.text("TXU", 12.8, 3.6, 0.6, bold=True)
+    c.text("LSF", 12.8, 11.3, 0.6, bold=True)
+    c.c(9.0, 2.4, "3V3")                                 # U1 VCCA
+    c.c(15.6, 2.4, "VREF")                               # U1 VCCB
+    c.r(8.0, 19.8, "3V3", "VA", "18k")                   # U2 Vref_A = 1.18 V
+    c.r(11.4, 19.8, "VA", "GND", "10k")
+    c.c(14.8, 19.8, "VA")
+    c.c(14.8, 22.0, "3V3")                               # U2 Vref_B
+    # TXU series resistors (TXU branch only)
+    for n, net in ((1, "XB1"), (2, "XB2"), (3, "XB3"), (4, "XB4")):
+        c.r(20.2, ys[n], net, f"T{n}", "220")
+    # target pull-ups, switched by SW1 pole B
+    c.add("RN", "Resistor_SMD:R_Array_Convex_4x0603", 24.2, 12.0, 90, "4x4k7 target PU",
+          {"1": "T1", "2": "T2", "3": "T3", "4": "T4", "8": "PU_T", "7": "PU_T", "6": "PU_T", "5": "PU_T"})
+    # ESD array on the target lines (TPD4E1U06: IO 1, 3, 4, 6; GND 2)
+    c.add("D", SOT23_6, 28.4, (ys[2] + ys[3]) / 2, 90, "TPD4E1U06",
+          {"1": "T1", "2": "GND", "3": "T2", "4": "T3", "6": "T4"})
+    # VREF input: 22 R fuse -> VREF, TVS, bleed
+    c.r(32.8, 2.4, "VREF_T", "VREF", "22R fuse")
+    c.add("D", SOD123, 35.6, 6.0, 90, "TVS 5V0", {"1": "VREF", "2": "GND"})
+    c.r(32.0, 6.0, "VREF", "GND", "100k bleed", rot=90)
+    # U3 VREF-present detector + LED
+    c.add("U", SOT23_6, 33.0, 16.6, 0, "SN74LXC1T45 (VREF detect)",
+          {"1": "VREF", "2": "GND", "3": "VREF", "4": "EN_RAW", "5": "VREF", "6": "3V3"})
+    c.c(29.8, 19.8, "VREF")
+    c.c(33.0, 19.8, "3V3")
+    c.r(36.2, 19.8, "EN_RAW", "GND", "100k")
+    c.r(31.6, 22.2, "EN_RAW", "LED_A", "1k")
+    c.add("LED", LED0603, 35.0, 22.2, 0, "VREF green", {"2": "LED_A", "1": "GND"})
+    c.text("VREF", 38.0, 22.2, 0.55, bold=True)
+    # SW1 mode switch: pole A 1-2-3 (common 2), pole B 4-5-6 (common 5)
+    c.add("SW", "Button_Switch_SMD:SW_DPDT_CK_JS202011JCQN", 23.2, 20.6, 0, "MODE TXU | LSF",
+          {"1": "OE_TXU", "2": "EN_RAW", "3": "EN_LSF", "5": "PU_T", "6": "VREF"})
+    c.text("TXU", 19.0, 23.2, 0.65, bold=True)
+    c.text("LSF", 27.4, 23.2, 0.65, bold=True)
+    c.r(17.6, 7.2, "OE_TXU", "GND", "100k", rot=90)
+    c.r(17.6, 15.4, "EN_LSF", "GND", "100k", rot=90)
+    for i, t in enumerate(["levelkit · IO-4 " + VERSION, "MODE TXU: UART (0204) / SPI JTAG ISP (0304)",
+                           "MODE LSF: I2C SMBus 1-Wire UPDI SWIM, probe,", "  SWD (debugprobe stock, socket A)",
+                           "S2/S3 crossed · switch with target unplugged", "TXU 1.1-5.5 V · LSF ~1.5-5 V",
+                           "NO sustained 12 V on any pin"]):
+        c.text(t, 23.0, 2.6 + i * 1.4, 0.7 if i == 0 else 0.55, back=True, bold=(i == 0))
+    c.text("IO-4", 24.0, 1.4, 1.1, bold=True)
     c.save()
 
 
@@ -448,9 +460,9 @@ def carrier():
     c.save("Black")
 
 
-BOARDS = {"carrier": carrier, "io4": io4, "swd4": swd4, "can": can, "power": power}
+BOARDS = {"carrier": carrier, "io4": io4, "can": can, "power": power}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for n in os.environ.get("BOARDS", "carrier io4 swd4").split():
+    for n in os.environ.get("BOARDS", "io4").split():
         BOARDS[n]()
