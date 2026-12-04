@@ -6,3 +6,5 @@ fp-info-cache
 # manufacturer datasheets (copyright)
 datasheets/
 firmware/out/
+# KiCad lock files
+~*.lck

@@ -50,6 +50,15 @@ path = [
 SPDX-FileCopyrightText = "2026 levelkit contributors"
 SPDX-License-Identifier = "CERN-OHL-P-2.0"
 
+# IO-4 generator scripts (after the block above: the last matching annotation wins)
+[[annotations]]
+path = [
+  "hardware/io4/*.py",
+  "hardware/io4/*.sh",
+]
+SPDX-FileCopyrightText = "2026 levelkit contributors"
+SPDX-License-Identifier = "MIT"
+
 # Tooling, firmware build script, pin configurations for MIT-licensed upstream firmwares
 [[annotations]]
 path = [
