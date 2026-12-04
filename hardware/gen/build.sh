@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# levelkit mock-ups: generate boards (pcbnew API), optional autoroute, then renders.
+# levelkit mock-ups: generate boards (pcbnew API), then renders.
 #   hardware/gen/build.sh                 all boards
 #   BOARDS="txu4 can" hardware/gen/build.sh
-#   ROUTE=1 hardware/gen/build.sh         + Freerouting preview (2 layers)
 set -euo pipefail
 cd "$(dirname "$0")"
 KICAD=$(nix build --no-link --print-out-paths nixpkgs#kicad)
@@ -14,7 +13,6 @@ export KICAD10_3DMODEL_DIR="$P3D/share/kicad/3dmodels" KICAD9_3DMODEL_DIR="$P3D/
 export PYTHONPATH="$BASE/lib/python3.14/site-packages"
 export BOARDS="${BOARDS:-io4}"   # carrier: next; can, power: set aside
 nix shell nixpkgs#python3 -c python3 -B mockup.py 2>&1 | grep -v "Debug: Adding duplicate"
-if [[ "${ROUTE:-0}" == 1 ]]; then nix shell nixpkgs#python3 -c python3 -B route.py; fi
 R=../../renders; B=../boards; CLI="$KICAD/bin/kicad-cli"
 for b in $BOARDS; do
   P="$B/lk-$b.kicad_pcb"
