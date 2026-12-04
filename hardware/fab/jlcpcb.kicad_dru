@@ -1,0 +1,129 @@
+(version 1)
+# JLCPCB manufacturing limits as KiCad custom design rules -- 2-layer FR-4, 1.6 mm, 1 oz, HASL lead-free.
+#
+# Source of every value: https://jlcpcb.com/capabilities/pcb-capabilities ("Rigid PCB Manufacturing
+# Capabilities"), read on 2026-12-03 (the page carries no revision date). The page was read through an automated
+# fetch-and-summarise tool, twice, and the two readings agree; nobody compared these numbers with the page by eye.
+# Re-read the page before an order: JLCPCB changes it without notice. The "page:" comment on each rule is the
+# row it comes from.
+#
+# Use: copy (or symlink) this file next to the board as <board>.kicad_dru, e.g. hardware/io4/io4.kicad_dru.
+# hardware/tools/export_fab.sh refuses to export if that copy is missing or differs from this file.
+#
+# Two levels:
+#   severity error    below the minimum published by JLCPCB
+#   severity warning  makeable, but costs extra (one rule, at the end)
+# For a given constraint KiCad applies only the LAST rule whose condition matches, so general rules come first
+# and special cases after them, and the warning rule is written so that it never hides an error.
+# Recommendations of the page that are stricter than its minimums (not enforced here, aim for them):
+#   PTH pad annular ring 0.25 mm or more (minimum 0.18); PTH hole to track 0.35 mm (minimum 0.28);
+#   via hole 0.2 mm or more.
+#
+# Not expressible as a custom rule, set or check by hand (docs/fabrication.md):
+#   solder mask bridge >= 0.10 mm for green/red/yellow/blue/purple, 0.13 mm for black/white
+#       (page: "Soldermask bridge"; Board Setup > Solder Mask/Paste > minimum web width)
+#   silkscreen graphic line width >= 0.15 mm (page: Legend "Minimum Line Width"; text is checked below)
+#   plated slot width >= 0.5 mm and length >= 2 x width; non-plated slot >= 1.0 mm (page: "Min. Plated Slots
+#       Width", "Min. Non-Plated Slots")
+#   plugged vias: diameter <= 0.5 mm (page: "Plugged vias"); board size 3 x 3 mm minimum
+
+# ---------------------------------------------------------------- copper
+# page: "Min. track width and spacing (1 oz)": 0.10 / 0.10 mm (4 / 4 mil), 1- and 2-layer
+(rule "JLC track width >= 0.10"
+	(severity error)
+	(constraint track_width (min 0.10mm)))
+
+(rule "JLC copper spacing >= 0.10"
+	(severity error)
+	(constraint clearance (min 0.10mm)))
+
+# page: SMD pad-to-pad clearance, different nets: 0.15 mm (pad to track stays 0.10 mm)
+(rule "JLC pad to pad >= 0.15"
+	(severity error)
+	(constraint clearance (min 0.15mm))
+	(condition "A.Type == 'Pad' && B.Type == 'Pad' && A.Net != B.Net"))
+
+# page: Outline "Routed": copper clearance from routed board edges >= 0.2 mm (V-cut edges: 0.4 mm, not used here)
+(rule "JLC copper to board edge >= 0.2"
+	(severity error)
+	(constraint edge_clearance (min 0.2mm)))
+
+# ---------------------------------------------------------------- holes
+# page: "Drill Diameter" 2-layer: 0.15 - 6.3 mm
+(rule "JLC plated hole 0.15 - 6.3"
+	(severity error)
+	(constraint hole_size (min 0.15mm) (max 6.3mm))
+	(condition "A.isPlated()"))
+
+# page: "Min. Non-plated holes": 0.50 mm
+(rule "JLC NPTH >= 0.5"
+	(severity error)
+	(constraint hole_size (min 0.5mm))
+	(condition "A.Pad_Type == 'NPTH, mechanical'"))
+
+# page: "Min. Via hole size/diameter": 0.15 / 0.25 mm (annular ring 0.05 mm follows from these two numbers)
+(rule "JLC via hole >= 0.15, diameter >= 0.25"
+	(severity error)
+	(constraint hole_size (min 0.15mm))
+	(constraint via_diameter (min 0.25mm))
+	(constraint annular_width (min 0.05mm))
+	(condition "A.Type == 'Via'"))
+
+# page: "PTH annular ring", 2-layer 1 oz: recommended 0.25 mm or above, absolute minimum 0.18 mm
+(rule "JLC PTH pad annular ring >= 0.18"
+	(severity error)
+	(constraint annular_width (min 0.18mm))
+	(condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole'"))
+
+# page: "Pad Hole-to-Hole Spacing": 0.45 mm
+(rule "JLC hole to hole >= 0.45"
+	(severity error)
+	(constraint hole_to_hole (min 0.45mm)))
+
+# page: "Via Hole-to-Hole Spacing": 0.2 mm
+(rule "JLC via hole to via hole >= 0.2"
+	(severity error)
+	(constraint hole_to_hole (min 0.2mm))
+	(condition "A.Type == 'Via' && B.Type == 'Via'"))
+
+# page: via-to-track 0.2 mm, PTH-to-track 0.28 mm (0.35 mm recommended), NPTH-to-track 0.2 mm.
+# Interpretation (not stated in words on the page): distance from the hole wall to copper of another net.
+(rule "JLC via hole to copper >= 0.2"
+	(severity error)
+	(constraint hole_clearance (min 0.2mm))
+	(condition "A.Type == 'Via' && A.Net != B.Net"))
+
+(rule "JLC PTH hole to copper >= 0.28"
+	(severity error)
+	(constraint hole_clearance (min 0.28mm))
+	(condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && A.Net != B.Net"))
+
+(rule "JLC NPTH to copper >= 0.2"
+	(severity error)
+	(constraint hole_clearance (min 0.2mm))
+	(condition "A.Pad_Type == 'NPTH, mechanical'"))
+
+# ---------------------------------------------------------------- silkscreen
+# page: Legend "Minimum text height": 40 mil (1.0 mm); "Minimum Line Width": >= 0.15 mm
+(rule "JLC silk text height >= 1.0, stroke >= 0.15"
+	(severity error)
+	(layer "?.Silkscreen")
+	(constraint text_height (min 1.0mm))
+	(constraint text_thickness (min 0.15mm)))
+
+# page: Legend "Pad To Silkscreen": 0.15 mm
+(rule "JLC silk to pad >= 0.15"
+	(severity error)
+	(layer outer)
+	(constraint silk_clearance (min 0.15mm))
+	(condition "A.Type == 'Pad'"))
+
+# ---------------------------------------------------------------- warning: extra cost
+# page: "Min. Via hole size/diameter" remark: holes of 0.1 / 0.15 mm, and 0.2 / 0.25 mm holes with a via diameter
+# under 0.45 mm, "will cost more" (via size option to select when ordering). Standard price: hole >= 0.3 mm and
+# diameter >= 0.45 mm. The condition leaves vias below the absolute minimum to the error rule above.
+(rule "JLC extra cost: via below 0.3 / 0.45"
+	(severity warning)
+	(constraint hole_size (min 0.3mm))
+	(constraint via_diameter (min 0.45mm))
+	(condition "A.Type == 'Via' && A.Hole >= 0.15mm && A.Diameter >= 0.25mm"))

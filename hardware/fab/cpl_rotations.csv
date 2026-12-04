@@ -1,0 +1,16 @@
+# Rotation corrections applied by hardware/tools/export_fab.sh when it writes the JLCPCB CPL file:
+#   JLCPCB rotation = (KiCad rotation + offset) mod 360, top side.
+# KiCad draws pin 1 of these packages top-left (IPC-7351 level A); JLCPCB's library has them on the reel orientation.
+# First matching pattern wins (regular expression on the KiCad footprint name, without library nickname).
+# Source: JLCKicadTools cpl_rotations_db.csv, commit 50ab537 (2024-09-11),
+#   https://github.com/matthewlai/JLCKicadTools/blob/master/jlc_kicad_tools/cpl_rotations_db.csv , read 2026-12-03.
+# These are community values, not JLCPCB's: the offset depends on the LCSC part actually chosen. ALWAYS check
+# pin 1 / polarity of every part in JLCPCB's placement preview before paying (docs/fabrication.md).
+# Footprints not listed (R/C/LED 0603, D_SOD-123, D_SOD-123F, slide switch): offset 0.
+pattern,offset,note
+^R_Array_Convex_,90,RN1 RN2 (4x0603 arrays)
+^R_Array_Concave_,90,
+^TSSOP-,270,U1 U2 (TSSOP-14)
+^SOT-23,-90,U3 D1 (SOT-23-6); the same table had 180 in older revisions: check in the preview
+^SOIC-,270,
+^SOT-223,180,
