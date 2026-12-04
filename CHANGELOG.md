@@ -9,6 +9,17 @@ Not to be confused with `archive/v0.3/`: that directory is the last revision of 
 
 ## [Unreleased]
 
+### Added
+- IO-4 KiCad project in `hardware/io4/`: schematic (`schematic.py`, project symbols for TXU0x04, LSF0204, TLV3012B,
+  TPD4E1U06 and the unidirectional TVS) and 2-layer routed board (`layout.py`, `route.sh`: placement, Freerouting,
+  GND fanout and pours on both layers, stitching vias). ERC 0, DRC 0 errors with the JLCPCB rules, schematic parity 0,
+  board and schematic match `nets.json`; `export_fab.sh hardware/io4` writes the full JLCPCB set.
+  See `docs/layout-io4.md`.
+- `nets.json`: `dnp_ok` for optional parts (C8); `check_netlist.py` reports their DNP mark as a note.
+
+### Fixed
+- `nets.json` carried a stale sha256 of the mock-up board (connectivity unchanged).
+
 ### Changed
 - IO-4 v0.4 after an independent design review (`docs/design-review-io4.md`): TLV3012B comparator as "VREF
   present" detector (on ~0.97 V, off ~0.87 V) instead of the SN74LXC1T45; target pull-ups permanent and fed through a

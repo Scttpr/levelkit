@@ -5,11 +5,12 @@ repositories on 2026-12-03 (default branch). Check again before a release: they 
 
 levelkit **does not redistribute** any firmware source or binary, any datasheet, or any library file as such.
 
-## KiCad standard libraries (footprints and 3D models)
+## KiCad standard libraries (symbols, footprints and 3D models)
 
 | Item | Where it appears here | Licence |
 |---|---|---|
-| [kicad-footprints](https://gitlab.com/kicad/libraries/kicad-footprints) | Copied into every `.kicad_pcb` (`hardware/boards/`, `archive/v0.3/`) by the generator scripts | CC-BY-SA-4.0 with the KiCad library exception |
+| [kicad-footprints](https://gitlab.com/kicad/libraries/kicad-footprints) | Copied into every `.kicad_pcb` (`hardware/boards/`, `hardware/io4/`, `archive/v0.3/`) by the generator scripts | CC-BY-SA-4.0 with the KiCad library exception |
+| [kicad-symbols](https://gitlab.com/kicad/libraries/kicad-symbols) | Copied into `hardware/io4/io4.kicad_sch` (its `lib_symbols` cache) by `hardware/io4/schematic.py`: R, C, LED, D_Schottky, R_Pack04, Conn_01x06, TestPoint, SW_DPDT_x2, PWR_FLAG. The project library `hardware/io4/io4.kicad_sym` is self-drawn | CC-BY-SA-4.0 with the KiCad library exception |
 | [kicad-packages3D](https://gitlab.com/kicad/libraries/kicad-packages3D) | Referenced by path (`${KICAD10_3DMODEL_DIR}/…`), not embedded; visible in `renders/*.png`; embedded in the STEP exports (git-ignored) | CC-BY-SA-4.0 with the KiCad library exception |
 
 The exception, from the libraries' `LICENSE.md`:

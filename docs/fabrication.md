@@ -1,8 +1,9 @@
 # Fabrication: from the KiCad files to a JLCPCB order
 
 Target: JLCPCB, 2 layers, FR-4 1.6 mm, 1 oz, HASL lead-free, IO-4 v0.4 = 48 × 26 mm, parts on the top side only.
-Written 2026-12-03 (updated the same day for IO-4 v0.4), before the board is drawn: the tools were tested on the script-generated mock-up
-(`hardware/boards/lk-io4.kicad_pcb`) and on a KiCad demo project, not yet on `hardware/io4/io4.kicad_sch/.kicad_pcb`.
+Written 2026-12-03 (updated the same day for IO-4 v0.4). On 2026-12-04 `export_fab.sh hardware/io4` ran on the real
+schematic and routed board (`hardware/io4/io4.kicad_sch/.kicad_pcb`, see [`layout-io4.md`](layout-io4.md)): all checks
+passed and every output was written.
 What could not be verified is listed [at the end](#not-verified).
 
 | File | Role |
