@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "io4")(type "KiCad")(uri "${KIPRJMOD}/io4.kicad_sym")(options "")(descr "IO-4 project symbols, drawn for this board"))
+)
