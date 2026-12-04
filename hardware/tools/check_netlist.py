@@ -176,7 +176,10 @@ def compare(golden, comps, pad_net, strict_names=False):
             err.append(("footprint", f"{r} footprint is {fp_name(a['footprint']) or '(none)'}, "
                                      f"expected {g['footprint']}{alt}"))
         if a.get("dnp"):
-            err.append(("dnp", f"{r} is marked Do Not Populate"))
+            if g.get("dnp_ok"):
+                note.append(("dnp", f"{r} is marked Do Not Populate (optional part)"))
+            else:
+                err.append(("dnp", f"{r} is marked Do Not Populate"))
 
     # design nets (ignored references already removed)
     anets = {}

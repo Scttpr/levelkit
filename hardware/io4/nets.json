@@ -2,12 +2,13 @@
   "format": 1,
   "board": "IO-4",
   "version": "v0.4",
-  "source": {"derived_from": "hardware/boards/lk-io4.kicad_pcb", "sha256": "b99e2fa631f5b3a7b7c6a9e1b68122a5a5df9f582c1dad9d787ae6a84f2f0cc0", "generator": "hardware/tools/gen_golden.py (pcbnew); do not edit nets/components by hand", "cross_checked_against": "docs/io4.md"},
+  "source": {"derived_from": "hardware/boards/lk-io4.kicad_pcb", "sha256": "f88612904244ec1c3394435d1b9f886f736d71107a54e8a0644d883b9e631fc3", "generator": "hardware/tools/gen_golden.py (pcbnew); do not edit nets/components by hand", "cross_checked_against": "docs/io4.md"},
   "notes": [
     "nets: every REF.PAD of each net, as on the mock-up board. Net names are informative: check_netlist.py compares connectivity and only notes renamed nets (--strict-names to enforce).",
     "Designators are the mock-up's (placement order) and bom.csv follows them; docs/io4.md names parts by function: 'doc' gives its name or statement for each component.",
     "components.value / footprint: verbatim from the board (footprint without library nickname). value_accept / footprint_accept: what docs/io4.md says, accepted too (reported as NOTE).",
     "value_free: the board value is a descriptive label (connectors, LED, test pads); not compared.",
+    "dnp_ok: optional part (DNP in bom.csv); the design may mark it Do Not Populate (reported as NOTE).",
     "no_connect: pads that must stay unconnected (absent from the netlist or alone on their net).",
     "ignore_refs: reference patterns allowed IN ADDITION to the components below (more test points, fiducials, holes, logos); their pads are removed before comparing."
   ],
@@ -20,7 +21,7 @@
     "C5":   {"value": "100n", "footprint": "C_0603_1608Metric", "pads": ["1", "2"], "doc": "6 x 100 nF decoupling (the doc does not say where): one pad on GND", "value_accept": []},
     "C6":   {"value": "100n", "footprint": "C_0603_1608Metric", "pads": ["1", "2"], "doc": "6 x 100 nF decoupling (the doc does not say where): one pad on GND", "value_accept": []},
     "C7":   {"value": "1u", "footprint": "C_0603_1608Metric", "pads": ["1", "2"], "doc": "1 uF on VREF", "value_accept": []},
-    "C8":   {"value": "1n (optional)", "footprint": "C_0603_1608Metric", "pads": ["1", "2"], "doc": "optional 1 nF footprint on U3 IN+ (3), to GND", "value_accept": ["1n"]},
+    "C8":   {"value": "1n (optional)", "footprint": "C_0603_1608Metric", "pads": ["1", "2"], "doc": "optional 1 nF footprint on U3 IN+ (3), to GND", "value_accept": ["1n"], "dnp_ok": true},
     "C9":   {"value": "100n", "footprint": "C_0603_1608Metric", "pads": ["1", "2"], "doc": "6 x 100 nF decoupling (the doc does not say where): one pad on GND", "value_accept": []},
     "D1":   {"value": "BAT54 (SOD-123)", "footprint": "D_SOD-123", "pads": ["1", "2"], "doc": "D3", "value_accept": ["BAT54"]},
     "D2":   {"value": "TPD4E1U06", "footprint": "SOT-23-6", "pads": ["1", "2", "3", "4", "5", "6"], "doc": "D1", "value_accept": ["TPD4E1U06DBVR"]},

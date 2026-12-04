@@ -317,6 +317,8 @@ def build(comps, pad_net, mismatches, info):
             c["value_accept"] = [v for v in acc if v != c["value"]]
         if d["footprint"] and d["footprint"] != c["footprint"]:
             c["footprint_accept"] = [d["footprint"]]
+        if "optional" in c["value"].lower():      # docs/io4.md: "(optionnel)"; bom.csv lists it DNP
+            c["dnp_ok"] = True
         golden_c[ref] = c
     return {
         "format": 1,
@@ -336,6 +338,7 @@ def build(comps, pad_net, mismatches, info):
             "components.value / footprint: verbatim from the board (footprint without library nickname). "
             "value_accept / footprint_accept: what docs/io4.md says, accepted too (reported as NOTE).",
             "value_free: the board value is a descriptive label (connectors, LED, test pads); not compared.",
+            "dnp_ok: optional part (DNP in bom.csv); the design may mark it Do Not Populate (reported as NOTE).",
             "no_connect: pads that must stay unconnected (absent from the netlist or alone on their net).",
             "ignore_refs: reference patterns allowed IN ADDITION to the components below (more test points, "
             "fiducials, holes, logos); their pads are removed before comparing.",
