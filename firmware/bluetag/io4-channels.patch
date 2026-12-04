@@ -1,0 +1,103 @@
+diff --git a/src/blueTag.c b/src/blueTag.c
+index 30df308..4fa5945 100644
+--- a/src/blueTag.c
++++ b/src/blueTag.c
+@@ -63,7 +63,8 @@ char *version="2.1.2";
+ #define onboardLED    25
+ #define unusedGPIO    21                               // Pins on Pico are accessed using GPIO names
+ #define MAX_NUM_JTAG  32
+-#define maxChannels   16                               // Max number of channels supported by Pico  
++#define maxChannels   4                                // levelkit IO-4: S1..S4
++#define chBase        2                                // levelkit IO-4: first channel GPIO (socket A = GP2..GP5)
+ 
+ // Hardware boot mode pins
+ #define hwBootUSB2SerialPin  26
+@@ -260,7 +261,7 @@ int getChannels(void)
+ 
+ void pulsePins(int channelCount)
+ {
+-    for(int x=0; x < channelCount ; x++)
++    for(int x=chBase; x < chBase + channelCount ; x++)
+     {
+         gpio_set_dir(x, GPIO_IN);
+         gpio_pull_up(x);
+@@ -271,7 +272,7 @@ void pulsePins(int channelCount)
+ // Initialize all available channels & set them as output
+ void initChannels(void)
+ {
+-    for(int x=0; x < maxChannels ; x++)
++    for(int x=chBase; x < chBase + maxChannels ; x++)
+     {
+         gpio_init(x);
+         gpio_set_dir(x, GPIO_IN);
+@@ -280,7 +281,7 @@ void initChannels(void)
+ 
+ void jtagInitChannels(int channelCount)
+ {
+-    for(int x=0; x < channelCount ; x++)
++    for(int x=chBase; x < chBase + channelCount ; x++)
+     {
+         gpio_set_dir(x, GPIO_IN);
+         if (jPulsePins)
+@@ -309,7 +310,7 @@ void jtagConfig(uint tdiPin, uint tdoPin, uint tckPin, uint tmsPin)
+ void jtagResetChannels(int channelCount)
+ {
+     // Input to be safe
+-    for(int x=0; x < channelCount ; x++)
++    for(int x=chBase; x < chBase + channelCount ; x++)
+     {
+         gpio_set_dir(x, GPIO_IN);
+         if (xTRST > 0 && xTRST == x)    //Skip altering state of TRST if found
+@@ -672,23 +673,23 @@ void jtagScan(void)
+     jDeviceCount=0;
+     channelCount = getChannels();            // First get the number of channels hooked
+     progressCount = 0;
+-    maxPermutations = calculateJtagPermutations(channelCount+1);
++    maxPermutations = calculateJtagPermutations(channelCount);
+     jTDO, jTCK, jTMS, jTDI,jTRST = 0;
+-    for(jTDI=0; jTDI <= channelCount; jTDI++)
++    for(jTDI=chBase; jTDI < chBase + channelCount; jTDI++)
+     {
+-        for(jTDO=0; jTDO <= channelCount; jTDO++)
++        for(jTDO=chBase; jTDO < chBase + channelCount; jTDO++)
+         {
+             if (jTDI == jTDO)
+             {
+                 continue;
+             }
+-            for(jTCK =0; jTCK  <= channelCount; jTCK++)
++            for(jTCK =chBase; jTCK  < chBase + channelCount; jTCK++)
+             {
+                 if (jTCK  == jTDO || jTCK == jTDI)
+                 {
+                     continue;
+                 }
+-                for(jTMS=0; jTMS <= channelCount; jTMS++)
++                for(jTMS=chBase; jTMS < chBase + channelCount; jTMS++)
+                 {                      
+                         if (jTMS == jTCK || jTMS == jTDO || jTMS == jTDI)
+                         {
+@@ -731,7 +732,7 @@ void jtagScan(void)
+                             xTCK=jTCK;
+                             xTMS=jTMS;
+                             xTRST=0;
+-                            for(jTRST=0; jTRST <= channelCount; jTRST++)
++                            for(jTRST=chBase; jTRST < chBase + channelCount; jTRST++)
+                             {
+                                 if (jTRST == jTMS || jTRST == jTCK || jTRST == jTDO || jTRST == jTDI)
+                                 {
+@@ -1079,11 +1080,11 @@ void swdScan(void)
+     bool result = false;    
+     int channelCount = getSwdChannels();    
+     progressCount = 0;
+-    maxPermutations = channelCount * (channelCount + 1);   // Needs to be fixed
+-    for(uint clkPin=0; clkPin <= channelCount; clkPin++)
++    maxPermutations = channelCount * (channelCount - 1);
++    for(uint clkPin=chBase; clkPin < chBase + channelCount; clkPin++)
+     {
+         xSwdClk = clkPin;
+-        for(uint ioPin=0; ioPin <= channelCount; ioPin++)
++        for(uint ioPin=chBase; ioPin < chBase + channelCount; ioPin++)
+         {
+             xSwdIO = ioPin;
+             if( xSwdClk == xSwdIO)

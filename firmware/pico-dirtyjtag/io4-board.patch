@@ -1,0 +1,54 @@
+diff --git a/dirtyJtagConfig.h b/dirtyJtagConfig.h
+index 829c0e8..a498b48 100644
+--- a/dirtyJtagConfig.h
++++ b/dirtyJtagConfig.h
+@@ -41,6 +41,7 @@
+ #define BOARD_QMTECH_RP2040_DAUGHTERBOARD 3
+ #define BOARD_WERKZEUG       4
+ #define BOARD_RP2040_ZERO    5
++#define BOARD_LEVELKIT_IO4   6
+ 
+ // Select the board type from the above
+ //#define BOARD_TYPE BOARD_PICO
+@@ -51,7 +52,7 @@
+ //#define BOARD_TYPE BOARD_RP2040_ZERO
+ 
+ #ifndef BOARD_TYPE
+-#define BOARD_TYPE BOARD_PICO
++#define BOARD_TYPE BOARD_LEVELKIT_IO4
+ #endif
+ 
+ // General mapping
+@@ -208,6 +209,32 @@
+ #define PIN_UART1_RX    9
+ 
+ 
++#elif ( BOARD_TYPE == BOARD_LEVELKIT_IO4 )
++
++// levelkit IO-4 brick on carrier socket A (GP2..GP5), TXU mode, TXU0304 fitted:
++// S1, S2, S3 are outputs to the target, S4 is the only input.
++#define PIN_TCK 2   // S1
++#define PIN_TMS 3   // S2
++#define PIN_TDI 4   // S3
++#define PIN_TDO 5   // S4
++// Not routed through the brick: carrier spare pins, 3.3 V only.
++// RST is open-drain emulated (input + pull-up), TRST is driven push-pull.
++#define PIN_RST 20
++#define PIN_TRST 21
++
++#define LED_INVERTED   0
++#define PIN_LED_TX     25
++#define PIN_LED_ERROR  25
++#define PIN_LED_RX     25
++
++// One CDC-UART bridge on socket C (GP16 TX = S1, GP17 RX = S2): matches a
++// second IO-4 brick fitted with a TXU0204. uart1 on GP4/GP5 (upstream
++// default) would collide with TDI/TDO.
++#define CDC_UART_INTF_COUNT 1
++#define PIN_UART0       uart0
++#define PIN_UART0_TX    16
++#define PIN_UART0_RX    17
++
+ #endif // BOARD_TYPE
+ 
+ #endif // DirtyJtagConfig_h

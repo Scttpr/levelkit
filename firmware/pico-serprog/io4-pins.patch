@@ -1,0 +1,19 @@
+diff --git a/main.c b/main.c
+index f6b907c..7862289 100644
+--- a/main.c
++++ b/main.c
+@@ -19,10 +19,10 @@
+ #include "spi.h"
+ 
+ #define PIN_LED PICO_DEFAULT_LED_PIN
+-#define PIN_MISO 4
+-#define PIN_MOSI 3
+-#define PIN_SCK 2
+-#define PIN_CS 1
++#define PIN_MISO 5 /* IO-4 S4 (TXU0304: in)  */
++#define PIN_MOSI 3 /* IO-4 S2 (TXU0304: out) */
++#define PIN_SCK 2  /* IO-4 S1 (TXU0304: out) */
++#define PIN_CS 4   /* IO-4 S3 (TXU0304: out) */
+ #define BUS_SPI         (1 << 3)
+ #define S_SUPPORTED_BUS   BUS_SPI
+ #define S_CMD_MAP ( \

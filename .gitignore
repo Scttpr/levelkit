@@ -5,3 +5,4 @@ __pycache__/
 fp-info-cache
 # manufacturer datasheets (copyright)
 datasheets/
+firmware/out/

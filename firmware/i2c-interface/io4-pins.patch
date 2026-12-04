@@ -1,0 +1,15 @@
+diff --git a/main.c b/main.c
+index f53211e..0a206c5 100644
+--- a/main.c
++++ b/main.c
+@@ -23,8 +23,8 @@
+ #include "usb_descriptors.h"
+ 
+ #define I2C_INST i2c1
+-#define I2C_SDA  PICO_DEFAULT_I2C_SDA_PIN
+-#define I2C_SCL  PICO_DEFAULT_I2C_SCL_PIN
++#define I2C_SDA  2 /* IO-4 S1 (LSF mode), I2C1 SDA */
++#define I2C_SCL  3 /* IO-4 S2 (LSF mode), I2C1 SCL */
+ 
+ int main(void) {
+     board_init();
