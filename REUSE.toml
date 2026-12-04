@@ -1,0 +1,79 @@
+# REUSE 3.3 licensing map for levelkit. See LICENSE.md for the explanation.
+# STATUS: PROPOSED, to be confirmed by the owner. Nothing here is final until then.
+version = 1
+
+# Documentation, renders and repository metadata
+[[annotations]]
+path = [
+  "README.md",
+  "LICENSE.md",
+  "CONTRIBUTING.md",
+  "CODE_OF_CONDUCT.md",
+  "CHANGELOG.md",
+  "docs/**",
+  "renders/**",
+  "archive/v0.3/README.md",
+  "archive/v0.3/explication.html",
+]
+SPDX-FileCopyrightText = "2026 levelkit contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Hardware design files (KiCad boards and projects, current and archived)
+[[annotations]]
+path = [
+  "hardware/boards/**",
+  "archive/v0.3/**.kicad_pcb",
+  "archive/v0.3/**.kicad_pro",
+]
+SPDX-FileCopyrightText = "2026 levelkit contributors"
+SPDX-License-Identifier = "CERN-OHL-P-2.0"
+
+# Scripts (board generators, checkers, build scripts) and repository configuration
+[[annotations]]
+path = [
+  "hardware/gen/**",
+  "archive/v0.3/**.py",
+  "archive/v0.3/**.sh",
+  ".gitignore",
+  "archive/v0.3/.gitignore",
+  "REUSE.toml",
+]
+SPDX-FileCopyrightText = "2026 levelkit contributors"
+SPDX-License-Identifier = "MIT"
+
+# IO-4 design data (golden netlist, BOM) and fabrication rules
+[[annotations]]
+path = [
+  "hardware/io4/**",
+  "hardware/fab/**",
+]
+SPDX-FileCopyrightText = "2026 levelkit contributors"
+SPDX-License-Identifier = "CERN-OHL-P-2.0"
+
+# Tooling, firmware build script, pin configurations for MIT-licensed upstream firmwares
+[[annotations]]
+path = [
+  "hardware/tools/**",
+  "firmware/build.sh",
+  "firmware/debugprobe/**",
+  "firmware/bluetag/**",
+  "firmware/i2c-interface/**",
+  "firmware/pico-dirtyjtag/**",
+]
+SPDX-FileCopyrightText = "2026 levelkit contributors"
+SPDX-License-Identifier = "MIT"
+
+# Patches to GPL-3.0 upstream firmwares are derivative works and keep the upstream licence
+[[annotations]]
+path = [
+  "firmware/pico-serprog/**",
+  "firmware/logicanalyzer/**",
+  "firmware/sigrok-pico/**",
+]
+SPDX-FileCopyrightText = "2026 levelkit contributors"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = ["firmware/README.md"]
+SPDX-FileCopyrightText = "2026 levelkit contributors"
+SPDX-License-Identifier = "CC-BY-4.0"

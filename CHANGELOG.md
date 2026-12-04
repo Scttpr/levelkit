@@ -1,0 +1,60 @@
+# Changelog
+
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions are design revisions of the
+3D mock-ups; no board has been manufactured yet. Seeded from the git history (three commits, all dated
+2026-12-03); no git tags exist yet.
+
+Not to be confused with `archive/v0.3/`: that directory is the last revision of the **previous** project
+(standing bricks), kept for history. The levelkit version numbers below restart from v0.1.
+
+## [Unreleased]
+
+### Changed
+- IO-4 v0.4 after an independent design review (`docs/design-review-io4.md`): TLV3012B comparator as "VREF
+  present" detector (on ~0.97 V, off ~0.87 V) instead of the SN74LXC1T45; target pull-ups permanent and fed through a
+  Schottky so target lines cannot fake VREF; 4 × 33 Ω on the LSF target side, 4 × 100 Ω on the TXU host side; 22 k
+  bleed, 10 k enable pull-downs, 1 µF bulk capacitors, seven test pads; both switch poles in parallel; board is
+  48 × 26 mm, 40 parts. The 22 Ω on VREF is no longer described as a fuse.
+
+### Added
+- Bill of materials, golden netlist and netlist checker, JLCPCB design rules and export script, firmware build
+  script for seven upstream firmwares, bring-up and production test plan.
+- Licensing proposal (`LICENSE.md`, `LICENSES/`, `REUSE.toml`), third-party notices, contribution guide, code of
+  conduct, this changelog and an open-source release checklist.
+
+## [0.3] - 2026-12-03 (mock-up, commit `d4c96fc`)
+
+### Changed
+- IO-4 is now the only brick: TXU0204/TXU0304 and LSF0204 fitted in parallel, a DPDT slide switch
+  (C&K JS202011JCQN) picks the active chip and the target-side pull-ups.
+- "VREF present" detector is an SN74LXC1T45 (sharp EN edge, LED driven from 3V3).
+- Straight headers on both edges, pins up; board is 44 × 24 mm, 30 parts.
+
+### Added
+- Full IO-4 proposal in `docs/io4.md` (values, uses, pin finding, bench tests).
+
+### Removed
+- SWD-4: SWD goes through IO-4 in LSF mode with stock debugprobe.
+- Stale carrier, CAN and POWER renders (the boards are kept; the carrier is to be redone).
+
+## [0.2] - 2026-12-03 (mock-up, commit `6b21538`)
+
+### Added
+- Technical review against TI datasheets and firmware sources (`docs/review-2026-12-03.md`).
+- Shared "VREF present" block (LED from 3V3, EN/OE), fuse resistor and bleed resistor on VREF.
+- Out-of-scope protocol list in `docs/plan.md`.
+
+### Changed
+- TXU-4 and OD-4 merged into IO-4: TXU0x04 and LSF0204 share the same TSSOP-14 pinout.
+- LSF0204 replaces the non-existent "LSF0104"; Vref_A fixed at about 1.18 V, targets from 1.5 to 5 V.
+- SWD-4 redrawn to match debugprobe `PROBE_IO_OEN` (OEn, SWCLK, SWDIO = SWDI, nRESET).
+
+### Removed
+- ID pin: bricks are plain Pmod 1×6.
+- CAN and POWER set aside for later.
+
+## [0.1] - 2026-12-03 (mock-up, commit `4ab8207`)
+
+### Added
+- Plan (`docs/plan.md`), script-generated 3D mock-up boards (`hardware/gen/`, `hardware/boards/`) and renders.
+- `archive/v0.3/`: the previous, abandoned design, kept for history.
