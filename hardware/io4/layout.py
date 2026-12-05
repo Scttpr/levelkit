@@ -7,7 +7,7 @@
     hardware/io4/route.sh                      # both steps plus Freerouting, DRC and the netlist check
 
 Netlist: hardware/io4/nets.json (golden). Designators, values and footprints follow it (and bom.csv).
-2 layers, FR-4 1.6 mm, all parts on top (one-sided SMT assembly), headers through-hole.
+2 layers, FR-4 1.6 mm, purple mask, ENIG, all parts on top (one-sided SMT assembly), headers through-hole.
 """
 import json
 import os
@@ -22,7 +22,7 @@ FP_DIR = Path(os.environ["KICAD_FOOTPRINT_DIR"])
 PCB = HERE / "io4.kicad_pcb"
 DSN = HERE / "io4.dsn"
 GOLDEN = json.loads((HERE / "nets.json").read_text())
-W, H = 48.0, 26.0
+W, H = 56.0, 26.0
 NS = uuid.UUID("6c8f0a52-3d4e-4b55-9a51-1f0c4e2a9b10")   # schematic symbol UUIDs: uuid5(NS, ref)
 
 LIB = {
@@ -41,40 +41,41 @@ DNP = {"C8"}                  # optional filter (bom.csv: DNP); nets.json allows
 # ---------------------------------------------------------------- placement (x, y, rotation), mm, top side
 # Floor plan: host header left, target header right, power pins (3V3 / VREF) at the top row, S4..S1 below.
 # U1 (TXU) above U2 (LSF) in the middle, both A sides facing the host. Comparator, LED and mode switch in the
-# bottom band. All coordinates on a 0.05 mm grid.
+# bottom band. All coordinates on a 0.05 mm grid. 56 mm long: the groups (host parts, U1/U2, middle, target
+# parts) are 1.5-2.5 mm further apart than on the first 48 mm layout, so labels and probes have room.
 Y6 = 3.4                      # header pin 6 (power); pin n at Y6 + (6 - n) * 2.54
 P = 2.54
 PLACE = {
     # connectors
-    "J1": (2.2, Y6 + 5 * P, 180), "J2": (45.8, Y6 + 5 * P, 180),
+    "J1": (2.2, Y6 + 5 * P, 180), "J2": (W - 2.2, Y6 + 5 * P, 180),
     # host side
-    "C2": (5.6, 2.0, 0), "C1": (5.6, 4.0, 0), "TP1": (8.6, 2.2, 0),
-    "RN1": (6.2, 12.2, 0),
-    "RN2": (10.4, 7.7, 0),
+    "C2": (6.6, 2.0, 0), "C1": (6.6, 4.0, 0), "TP1": (9.6, 2.2, 0),
+    "RN1": (7.2, 12.2, 0),
+    "RN2": (12.9, 7.7, 0),
     # U1 TXU and its parts
-    "U1": (16.0, 8.0, 0), "C3": (13.2, 3.9, 180), "C4": (18.8, 3.9, 0),
-    "R3": (21.6, 11.3, 0),
-    "R5": (23.4, 5.3, 0), "R7": (23.4, 6.8, 0), "R6": (23.4, 8.3, 0), "R8": (23.4, 9.8, 0),
+    "U1": (18.5, 8.0, 0), "C3": (15.7, 3.9, 180), "C4": (21.3, 3.9, 0),
+    "R3": (24.1, 11.3, 0),
+    "R5": (25.9, 5.3, 0), "R7": (25.9, 6.8, 0), "R6": (25.9, 8.3, 0), "R8": (25.9, 9.8, 0),
     # U2 LSF and its parts
-    "U2": (16.0, 16.8, 0), "C5": (13.2, 12.6, 180), "C6": (18.4, 12.6, 0),
-    "R1": (9.4, 18.6, 90), "R2": (11.0, 18.6, 90), "TP2": (9.4, 21.4, 0),
-    "R4": (21.6, 19.6, 0),
-    "RN3": (22.6, 16.2, 0),
+    "U2": (18.5, 16.8, 0), "C5": (15.7, 12.6, 180), "C6": (20.9, 12.6, 0),
+    "R1": (10.9, 18.6, 90), "R2": (12.5, 18.6, 90), "TP2": (10.9, 21.4, 0),
+    "R4": (24.1, 19.6, 0),
+    "RN3": (25.1, 16.2, 0),
     # target side
-    "RN4": (31.0, 12.4, 180), "D1": (31.0, 7.0, 0),
-    "D2": (41.4, 12.3, 0),
+    "RN4": (35.5, 12.4, 180), "D1": (35.5, 7.0, 0),
+    "D2": (48.4, 12.3, 0),
     # VREF input
-    "R9": (41.6, 2.2, 180), "D3": (37.4, 2.4, 180), "R10": (33.4, 2.2, 0), "C7": (33.4, 4.0, 0),
-    "TP7": (29.6, 2.4, 0),
+    "R9": (48.6, 2.2, 180), "D3": (44.4, 2.4, 180), "R10": (40.4, 2.2, 0), "C7": (40.4, 4.0, 0),
+    "TP7": (35.4, 2.4, 0),
     # VREF-present comparator, LED
-    "U3": (37.6, 20.4, 0), "C9": (37.6, 17.2, 0),
-    "R11": (33.6, 18.2, 0), "R12": (33.6, 19.8, 0), "R13": (33.6, 21.4, 0), "C8": (33.6, 23.0, 0),
-    "R14": (41.6, 20.4, 0), "R15": (41.6, 22.0, 180),
-    "R16": (37.6, 23.6, 0), "R17": (41.0, 24.2, 0), "LED1": (44.4, 24.2, 180),
+    "U3": (44.6, 20.4, 0), "C9": (44.6, 17.2, 0),
+    "R11": (40.6, 18.2, 0), "R12": (40.6, 19.8, 0), "R13": (40.6, 21.4, 0), "C8": (40.6, 23.0, 0),
+    "R14": (48.6, 20.4, 0), "R15": (48.6, 22.0, 180),
+    "R16": (44.6, 23.6, 0), "R17": (48.0, 24.2, 0), "LED1": (51.4, 24.2, 180),
     # mode switch
-    "SW1": (26.6, 22.8, 0),
+    "SW1": (31.1, 22.8, 0),
     # test pads
-    "TP3": (5.2, 22.6, 0), "TP4": (24.0, 13.1, 0), "TP5": (19.0, 23.6, 0), "TP6": (29.6, 18.2, 0),
+    "TP3": (6.4, 22.6, 0), "TP4": (27.5, 13.1, 0), "TP5": (21.5, 23.6, 0), "TP6": (35.1, 18.2, 0),
 }
 
 POWER = {"GND", "3V3", "VREF", "VREF_T", "PU_T"}
@@ -144,6 +145,7 @@ def build():
                 p.SetNet(net(f"unconnected-({ref}-NC-Pad{p.GetNumber()})"))
     outline(b)
     silk(b)
+    logos(b)
     return b
 
 
@@ -157,21 +159,61 @@ def seg(b, x1, y1, x2, y2, layer, wd):
     b.Add(s)
 
 
-def outline(b, r=1.5):
-    L = pcbnew.Edge_Cuts
+# Board shape: four rounded corners, and a keyring / M2 hole in the free bottom-left corner, on the centre of
+# that corner's arc.
+R_CORNER = 2.5
+HOLE = (R_CORNER, H - R_CORNER, 1.1)  # keyring / M2 hole: centre x, y, radius (a cut-out, no footprint, no net)
+# exposed-copper logos (gold with ENIG): text, x, y, height, side; each gets a copper keep-out
+LOGOS = [("IO-4", 27.8, 2.5, 2.4, "F"), ("levelkit", W / 2, 2.7, 2.4, "B")]
+
+
+def arc(b, cx, cy, sx, sy, deg, layer, wd=0.1):
+    s = pcbnew.PCB_SHAPE(b)
+    s.SetShape(pcbnew.SHAPE_T_ARC)
+    s.SetCenter(pcbnew.VECTOR2I(mm(cx), mm(cy)))
+    s.SetStart(pcbnew.VECTOR2I(mm(sx), mm(sy)))
+    s.SetArcAngleAndEnd(pcbnew.EDA_ANGLE(deg, pcbnew.DEGREES_T), True)
+    s.SetLayer(layer)
+    s.SetWidth(mm(wd))
+    b.Add(s)
+
+
+def circle(b, cx, cy, r, layer, wd=0.1):
+    s = pcbnew.PCB_SHAPE(b)
+    s.SetShape(pcbnew.SHAPE_T_CIRCLE)
+    s.SetCenter(pcbnew.VECTOR2I(mm(cx), mm(cy)))
+    s.SetEnd(pcbnew.VECTOR2I(mm(cx + r), mm(cy)))
+    s.SetLayer(layer)
+    s.SetWidth(mm(wd))
+    b.Add(s)
+
+
+CORNERS = ((W - R_CORNER, R_CORNER, 270), (W - R_CORNER, H - R_CORNER, 0),      # centre, start angle
+           (R_CORNER, H - R_CORNER, 90), (R_CORNER, R_CORNER, 180))              # (y down, clockwise)
+
+
+def outline(b):
+    import math
+    L, r = pcbnew.Edge_Cuts, R_CORNER
     seg(b, r, 0, W - r, 0, L, 0.1)
     seg(b, W, r, W, H - r, L, 0.1)
     seg(b, W - r, H, r, H, L, 0.1)
     seg(b, 0, H - r, 0, r, L, 0.1)
-    for cx, cy, sx, sy in ((W - r, r, W - r, 0), (W - r, H - r, W, H - r), (r, H - r, r, H), (r, r, 0, r)):
-        s = pcbnew.PCB_SHAPE(b)
-        s.SetShape(pcbnew.SHAPE_T_ARC)
-        s.SetCenter(pcbnew.VECTOR2I(mm(cx), mm(cy)))
-        s.SetStart(pcbnew.VECTOR2I(mm(sx), mm(sy)))
-        s.SetArcAngleAndEnd(pcbnew.EDA_ANGLE(90, pcbnew.DEGREES_T), True)
-        s.SetLayer(L)
-        s.SetWidth(mm(0.1))
-        b.Add(s)
+    for cx, cy, a in CORNERS:
+        t = math.radians(a)
+        arc(b, cx, cy, cx + r * math.cos(t), cy + r * math.sin(t), 90, L)
+    circle(b, *HOLE, L)
+
+
+def board_poly():
+    """The outline as a polygon for the pours, arcs as short chords."""
+    import math
+    pts = []
+    for cx, cy, a in CORNERS:
+        for k in range(0, 91, 10):
+            t = math.radians(a + k)
+            pts.append((cx + R_CORNER * math.cos(t), cy + R_CORNER * math.sin(t)))
+    return pts
 
 
 def netclasses(b):
@@ -195,45 +237,120 @@ def netclasses(b):
     ds.m_TrackMinWidth = mm(0.15)
     ds.m_MinClearance = mm(0.15)
     ds.m_CopperEdgeClearance = mm(0.3)
-    ds.m_SolderMaskMinWidth = mm(0.1)
+    ds.m_SolderMaskMinWidth = mm(0.13)     # coloured mask: 0.13 mm web (0.10 is for green only)
     ds.m_HoleClearance = mm(0.25)
     ds.m_HoleToHoleMin = mm(0.45)
     b.SynchronizeNetsAndNetClasses(True)
 
 
-def text(b, t, x, y, size=1.0, back=False, bold=False, layer=None, rot=0):
+def text(b, t, x, y, size=1.0, back=False, bold=False, layer=None, rot=0, knockout=False, thick=None):
     s = pcbnew.PCB_TEXT(b)
     s.SetText(t)
     s.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
     s.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
-    s.SetTextThickness(mm(0.2 if bold else 0.15))
+    s.SetTextThickness(mm(thick or (0.2 if bold else 0.15)))
     s.SetLayer(layer if layer is not None else (pcbnew.B_SilkS if back else pcbnew.F_SilkS))
     s.SetMirrored(back)
     s.SetTextAngleDegrees(rot)
+    s.SetIsKnockout(knockout)
     b.Add(s)
+    return s
+
+
+def poly(b, pts, layer, wd=0.15):
+    s = pcbnew.PCB_SHAPE(b)
+    s.SetShape(pcbnew.SHAPE_T_POLY)
+    s.SetPolyPoints([pcbnew.VECTOR2I(mm(x), mm(y)) for x, y in pts])
+    s.SetLayer(layer)
+    s.SetWidth(mm(wd))
+    s.SetFilled(True)
+    b.Add(s)
+
+
+def wave(b, x0, y0, amp, n, period, layer):
+    """Square wave in silkscreen from (x0, y0) (low level), `n` periods."""
+    x, pts, h = x0, [(x0, y0)], period / 2
+    for _ in range(n):
+        pts += [(x + h * 0.5, y0), (x + h * 0.5, y0 - amp), (x + h * 1.5, y0 - amp), (x + h * 1.5, y0)]
+        x += period
+    pts.append((x, y0))
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        seg(b, x1, y1, x2, y2, layer, 0.15)
+
+
+def logo_box(t, x, y, h):
+    """Box round a logo text (stroke font: about 0.85 h per character), plus margin."""
+    w = len(t) * 0.85 * h
+    return x - w / 2 - 0.4, y - h / 2 - 0.5, x + w / 2 + 0.4, y + h / 2 + 0.5
+
+
+def logos(b):
+    """Exposed-copper logotypes: the same text on copper and on the mask layer (an opening shaped like the
+    text), so they come out gold with ENIG. The copper is on no net; a keep-out keeps tracks, vias and the
+    GND pour away from it."""
+    for t, x, y, h, side in LOGOS:
+        cu, mask = (pcbnew.F_Cu, pcbnew.F_Mask) if side == "F" else (pcbnew.B_Cu, pcbnew.B_Mask)
+        for layer in (cu, mask):
+            text(b, t, x, y, h, back=(side == "B"), layer=layer, thick=0.35)
+        x1, y1, x2, y2 = logo_box(t, x, y, h)
+        z = pcbnew.ZONE(b)
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowTracks(True)
+        z.SetDoNotAllowVias(True)
+        z.SetDoNotAllowZoneFills(True)
+        z.SetDoNotAllowPads(False)
+        z.SetDoNotAllowFootprints(False)
+        z.SetLayer(cu)
+        ol = z.Outline()
+        ol.NewOutline()
+        for px, py in ((x1, y1), (x2, y1), (x2, y2), (x1, y2)):
+            ol.Append(mm(px), mm(py))
+        z.SetZoneName(f"logo {t}")
+        b.Add(z)
 
 
 def silk(b):
     ys = {n: Y6 + (6 - n) * P for n in range(1, 7)}
-    # front: header pin 1 marks, power pin names, the mode switch positions and the LED
+    F, B = pcbnew.F_SilkS, pcbnew.B_SilkS
+    # front: header pin 1 marks, HOST / TARGET, the mode switch positions, a ring round the keyring hole
     text(b, "1", 2.2, ys[1] + 2.4, 1.0, bold=True)
     text(b, "1", W - 2.2, ys[1] + 2.4, 1.0, bold=True)
-    text(b, "HOST", 4.0, 24.6, 1.0, bold=True)
+    text(b, "HOST", 4.3, 19.6, 1.0, bold=True, rot=90)
     text(b, "TARGET", W - 4.3, 20.0, 1.0, bold=True, rot=90)
-    text(b, "TXU", 24.6, 19.9, 1.0, bold=True)
-    text(b, "LSF", 29.6, 19.9, 1.0, bold=True)
-    # back side: full labels for both headers (the front is dense)
+    text(b, "TXU", 29.1, 19.9, 1.0, bold=True)
+    text(b, "LSF", 34.1, 19.9, 1.0, bold=True)
+    for layer in (F, B):
+        circle(b, *HOLE[:2], HOLE[2] + 0.55, layer, 0.15)
+    # back: pin names of both headers (the front is dense), pin 1 as a knockout tag
     for n, t in zip(range(1, 7), ["S1", "S2", "S3", "S4", "GND", "3V3"]):
-        text(b, t, 5.0, ys[n], 1.0, back=True)
+        text(b, t, 5.0, ys[n], 1.0, back=True, bold=(n == 1), knockout=(n == 1))
     for n, t in zip(range(1, 7), ["S1", "S2", "S3", "S4", "GND", "VREF"]):
-        text(b, t, W - 5.4, ys[n], 1.0, back=True)
-    for i, t in enumerate(["levelkit IO-4 v0.4", "TXU: UART (0204) SPI/JTAG (0304)",
-                           "LSF: I2C SMBus 1-Wire UPDI SWD",
-                           "U1 [ ] TXU0204 S1> S2< S3> S4<",
-                           "   [ ] TXU0304 S1> S2> S3> S4<",
-                           "TXU 1.1-5.5 V  LSF 1.3-5.5 V",
-                           "GND first. NO 12 V on any pin."]):
-        text(b, t, 24.0, 4.2 + i * 1.75, 1.0, back=True, bold=(i == 0))
+        text(b, t, W - 5.4, ys[n], 1.0, back=True, bold=(n == 1), knockout=(n == 1))
+    cx = W / 2                # "levelkit" in gold copper above (LOGOS)
+    text(b, "IO-4  4-channel level shifter  v0.4", cx, 5.3, 1.0, back=True)
+    seg(b, cx - 15, 6.5, cx + 15, 6.5, B, 0.15)
+    # mode table, read from the back (mirrored: x decreases left to right): tag, uses, target range
+    for y, tag, use, rng in ((8.1, "TXU", "UART SPI JTAG", "1.1-5.5V"),
+                             (10.0, "LSF", "I2C SWD 1-Wire", "1.3-5.5V")):
+        text(b, tag, cx + 12.4, y, 1.0, back=True, bold=True, knockout=True)
+        text(b, use, cx + 1.0, y, 1.0, back=True)
+        text(b, rng, cx - 11.0, y, 1.0, back=True)
+    seg(b, cx - 15, 11.4, cx + 15, 11.4, B, 0.15)
+    # U1 variant: tick the fitted one
+    text(b, "U1 [ ] TXU0204 S1> S2< S3> S4<", cx, 12.9, 1.0, back=True)
+    text(b, "   [ ] TXU0304 S1> S2> S3> S4<", cx, 14.7, 1.0, back=True)
+    # level-shift graphic: the host's 3V3 swing on the host side, the target's swing on the target side
+    wave(b, cx - 15.0, 19.2, 1.0, 2, 3.2, B)
+    wave(b, cx + 8.6, 19.2, 2.0, 2, 3.2, B)
+    seg(b, cx - 7.2, 18.2, cx + 7.2, 18.2, B, 0.15)          # double arrow between them
+    poly(b, [(cx + 7.2, 17.8), (cx + 8.1, 18.2), (cx + 7.2, 18.6)], B)
+    poly(b, [(cx - 7.2, 17.8), (cx - 8.1, 18.2), (cx - 7.2, 18.6)], B)
+    text(b, "3V3", cx - 11.8, 20.8, 1.0, back=True)
+    text(b, "VREF", cx + 11.8, 20.8, 1.0, back=True)
+    # warning, knockout so that it stands out
+    text(b, "GND FIRST - NEVER 12 V", cx, 23.5, 1.0, back=True, bold=True, knockout=True)
+    # licence notice on the product (CERN-OHL-P-2.0 source-location requirement); the repo URL is in LICENSE.md
+    text(b, "CERN-OHL-P-2.0", 10.0, 1.5, 1.0, back=True)
 
 
 PRO = {
@@ -262,9 +379,30 @@ PRO = {
 }
 
 
+STACKUP = """\t\t(stackup
+\t\t\t(layer "F.SilkS" (type "Top Silk Screen") (color "White"))
+\t\t\t(layer "F.Paste" (type "Top Solder Paste"))
+\t\t\t(layer "F.Mask" (type "Top Solder Mask") (color "Purple") (thickness 0.01))
+\t\t\t(layer "F.Cu" (type "copper") (thickness 0.035))
+\t\t\t(layer "dielectric 1" (type "core") (thickness 1.51) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))
+\t\t\t(layer "B.Cu" (type "copper") (thickness 0.035))
+\t\t\t(layer "B.Mask" (type "Bottom Solder Mask") (color "Purple") (thickness 0.01))
+\t\t\t(layer "B.Paste" (type "Bottom Solder Paste"))
+\t\t\t(layer "B.SilkS" (type "Bottom Silk Screen") (color "White"))
+\t\t\t(copper_finish "ENIG")
+\t\t\t(dielectric_constraints no)
+\t\t)
+"""
+
+
 def save(b):
+    """Save, then write the stackup (the Python API does not expose it): purple mask on both sides, white
+    silkscreen, ENIG. The renders take their colours from it (--use-board-stackup-colors)."""
     b.SetCopperLayerCount(2)
     pcbnew.SaveBoard(str(PCB), b)
+    t = PCB.read_text()
+    if "(stackup" not in t:
+        PCB.write_text(t.replace("\t(setup\n", "\t(setup\n" + STACKUP, 1))
 
 
 def edge_keepout(b, side=1.0, ends=0.7):
@@ -286,6 +424,22 @@ def edge_keepout(b, side=1.0, ends=0.7):
             ol.Append(mm(x), mm(y))
         z.SetZoneName("edge keepout")
         b.Add(z)
+    hx, hy, hr = HOLE                     # keyring hole: no tracks or vias round it (the pour keeps clear)
+    k = hr + 1.0
+    z = pcbnew.ZONE(b)
+    z.SetIsRuleArea(True)
+    z.SetDoNotAllowTracks(True)
+    z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowZoneFills(False)
+    z.SetDoNotAllowPads(False)
+    z.SetDoNotAllowFootprints(False)
+    z.SetLayerSet(pcbnew.LSET.AllCuMask())
+    ol = z.Outline()
+    ol.NewOutline()
+    for x, y in ((hx - k, hy - k), (hx + k, hy - k), (hx + k, hy + k), (hx - k, hy + k)):
+        ol.Append(mm(x), mm(y))
+    z.SetZoneName("keyring keepout")
+    b.Add(z)
 
 
 def gnd_fanout(b):
@@ -297,6 +451,8 @@ def gnd_fanout(b):
     obst = [p for p in pads if p.GetNetCode() != gc]
     vias = []
     edge = 0.8
+    keepouts = [z for z in b.Zones() if z.GetIsRuleArea() and z.GetDoNotAllowVias()
+                and not z.GetZoneName().startswith("edge")]      # logos, keyring hole
     made, failed = 0, []
     import math
     for f in b.GetFootprints():
@@ -326,6 +482,8 @@ def gnd_fanout(b):
                     if not (mm(edge) <= vp.x <= mm(W - edge) and mm(edge) <= vp.y <= mm(H - edge)):
                         continue
                     if any((v - vp).EuclideanNorm() < mm(0.65) for v in vias):
+                        continue
+                    if any(z.Outline().Collide(pcbnew.SHAPE_CIRCLE(vp, mm(0.3)), 0) for z in keepouts):
                         continue
                     via_c = pcbnew.SHAPE_CIRCLE(vp, mm(0.3))
                     stub = pcbnew.SHAPE_SEGMENT(c, vp, mm(0.4))
@@ -397,7 +555,7 @@ def zones(b, layers=(pcbnew.F_Cu, pcbnew.B_Cu)):
         z.SetNet(gnd)
         ol = z.Outline()
         ol.NewOutline()
-        for x, y in ((0, 0), (W, 0), (W, H), (0, H)):
+        for x, y in board_poly():
             ol.Append(mm(x), mm(y))
         z.SetMinThickness(mm(0.2))
         z.SetLocalClearance(mm(0.25))
@@ -431,6 +589,8 @@ def _via_ok(b, pt, others, vias, clear=0.25):
     if any((v - pt).EuclideanNorm() < mm(0.65) for v in vias):
         return False
     c = pcbnew.SHAPE_CIRCLE(pt, mm(0.3))
+    if any(z.GetIsRuleArea() and z.GetDoNotAllowVias() and z.Outline().Collide(c, 0) for z in b.Zones()):
+        return False                        # keyring hole, logos
     for it in others:
         for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
             if it.IsOnLayer(layer) and it.GetEffectiveShape(layer).Collide(c, mm(clear)):

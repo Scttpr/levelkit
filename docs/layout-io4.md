@@ -49,7 +49,18 @@ as differing from the library.
 
 ## Board
 
-2 layers, FR-4 1.6 mm, 48 × 26 mm, all SMD parts on top (one-sided assembly), headers hand-soldered.
+2 layers, FR-4 1.6 mm, 56 × 26 mm, purple mask, white silkscreen, ENIG, all SMD parts on top (one-sided
+assembly), headers hand-soldered.
+
+- **Size and shape.** 56 mm long (48 mm until 2026-12-05): the extra 8 mm goes between the part groups, not into
+  the 26 mm along the headers, which sets the brick pitch on the carrier. Four rounded corners, 2.5 mm radius. A
+  2.2 mm hole on the centre of the bottom-left corner arc takes a keyring or an M2 screw; it is an Edge.Cuts
+  cut-out (no footprint, no net) with a tracks-and-vias keep-out round it. The pours follow the outline
+  (`board_poly()`).
+- **Look.** The stackup in the board file (purple mask, white silk, ENIG) drives the render colours. `layout.py`
+  writes it after saving, because the Python API does not expose the stackup. "IO-4" on the front and "levelkit" on the back are
+  exposed copper: the same text on the copper and mask layers, on no net, inside a keep-out that holds tracks,
+  vias and the pour away (the dark box round each logo). They come out gold with ENIG, silver with HASL.
 
 - **Placement.** Host header on the left, target header on the right. The power pins (3V3 / VREF) are in the
   top row, S4…S1 below, pin 1 at the bottom (marked "1"). U1 (TXU) sits above U2 (LSF), both with their A side
@@ -62,18 +73,23 @@ as differing from the library.
 - **Ground.** Every SMD ground pad has its own via, 0.4 mm stub, as close as the neighbours allow (23 vias). GND
   is poured on both layers (thermal reliefs on the header pins, solid on SMD pads). Stitching vias sit on a
   2.5 mm grid wherever both pours have room. Every piece of pour is checked for connection to the main ground
-  (union-find over the pour pieces and vias), and a via is added where one is missing. Result: 84 GND vias of
-  109, no dropped islands.
-- **Routing.** Freerouting 2.5 (nixpkgs), with GND left to the bottom plane. Signals are mostly on top: 65 of 376
-  track segments are on the bottom, so the bottom plane stays largely unbroken. Total about 633 mm. A 1.0 mm
+  (union-find over the pour pieces and vias), and a via is added where one is missing. No via lands in the
+  keyring or logo keep-outs. Result: 94 GND vias of 125, no dropped islands.
+- **Routing.** Freerouting 2.5 (nixpkgs), with GND left to the bottom plane. Signals are mostly on top: 65 of 398
+  track segments are on the bottom, so the bottom plane stays largely unbroken. Total about 661 mm. A 1.0 mm
   keep-out (tracks and vias only) along the header edges stops tracks from squeezing between a header and the
   board edge. Freerouting is not deterministic: each `route.sh` run gives a different, equally checked routing.
   The committed `io4.kicad_pcb` is the reference; rerun only after a placement or netlist change.
 - **Teardrops.** Enabled on every pad, but the shapes are created by KiCad's editor only (no command line):
   *Edit → Edit Teardrops… → Apply*, then refill the zones. Optional on a rigid 1 oz board with 0.3 mm vias.
 - **Silkscreen.** All text is at least 1.0 mm high with a 0.15 mm stroke (JLCPCB minimum). Front: pin 1 marks,
-  HOST / TARGET, TXU / LSF at the two ends of the switch. Back: the name of every header pin and the usage notes,
-  including the U1 variant box to tick. Reference designators are on F.Fab (assembly drawing), because the front
+  HOST / TARGET (both vertical, beside their header), TXU / LSF at the two ends of the switch, a ring round the
+  keyring hole. Back, laid out as a pinout card: the name of every header pin with S1 as a knockout tag, a
+  subtitle line, the mode table (TXU / LSF knockout tags, uses, target range), the U1 variant box to tick, a
+  level-shift graphic (small 3V3 square wave on the host side, large VREF wave on the target side), the
+  warning "GND FIRST - NEVER 12 V" as knockout text, and the licence notice "CERN-OHL-P-2.0" (top left, the
+  source-location notice CERN-OHL-P-2.0 asks for on the product; the repository URL is in `LICENSE.md`).
+  Reference designators are on F.Fab (assembly drawing), because the front
   is too dense for 1.0 mm references.
 
 ## To check by hand before ordering

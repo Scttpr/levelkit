@@ -1,6 +1,7 @@
 # Fabrication: from the KiCad files to a JLCPCB order
 
-Target: JLCPCB, 2 layers, FR-4 1.6 mm, 1 oz, HASL lead-free, IO-4 v0.4 = 48 × 26 mm, parts on the top side only.
+Target: JLCPCB, 2 layers, FR-4 1.6 mm, 1 oz, purple mask, ENIG, IO-4 v0.4 = 56 × 26 mm (rounded corners, 2.2 mm keyring hole), parts on the
+top side only.
 Written 2026-12-03 (updated the same day for IO-4 v0.4). On 2026-12-04 `export_fab.sh hardware/io4` ran on the real
 schematic and routed board (`hardware/io4/io4.kicad_sch/.kicad_pcb`, see [`layout-io4.md`](layout-io4.md)): all checks
 passed and every output was written.
@@ -149,7 +150,7 @@ numbers with the page by eye. Re-read it before ordering.
 | Silk text height / stroke | ≥ 1.0 mm / ≥ 0.15 mm | Legend: Minimum text height, Minimum Line Width |
 | Silk to pad | ≥ 0.15 mm | Legend: Pad To Silkscreen |
 
-Not expressible as custom rules, check by hand: solder mask bridge ≥ 0.10 mm (green; 0.13 mm black/white; Board
+Not expressible as custom rules, check by hand: solder mask bridge ≥ 0.10 mm (green; 0.13 mm for other colours, set for IO-4 in purple; Board
 Setup → Solder Mask/Paste → minimum web width), silk graphic line width ≥ 0.15 mm, plated slot ≥ 0.5 mm wide.
 "Hole to copper" is my reading of the page's via/PTH/NPTH-to-track figures as hole wall to copper.
 
@@ -168,12 +169,12 @@ match them by meaning.
 | Option | Choice | Why |
 |---|---|---|
 | Base material / layers | FR-4, 2 | |
-| Dimensions | 48 × 26 mm (check what the upload detects) | must match Edge.Cuts |
+| Dimensions | 56 × 26 mm (check what the upload detects) | must match Edge.Cuts |
 | Quantity | 5 | plan: 5 PCBs, some with TXU0204, some with TXU0304 |
 | Delivery format | Single PCB | no panel |
 | Thickness | 1.6 mm | |
-| Colour / silkscreen | Green / white | cheapest, fastest, 0.10 mm mask bridge between TSSOP pads |
-| Surface finish | LeadFree HASL | as planned; ENIG is not needed at 0.65 mm pitch |
+| Colour / silkscreen | Purple / white | the look; mask bridge 0.13 mm, TSSOP gaps are 0.20 mm. May cost more or ship later than green: check the quote |
+| Surface finish | ENIG | the exposed-copper logos come out gold, flat pads. Extra cost over HASL; HASL works too (silver logos) |
 | Outer copper weight | 1 oz | |
 | Via covering | Tented | set the vias tented in the board too |
 | Min via hole / diameter | default (0.3 mm class) | keep vias ≥ 0.3 / 0.45 mm to avoid the surcharge |
@@ -299,7 +300,7 @@ Assembly aids
 - [ ] `reports/drc.rpt`: 0 errors, 0 unconnected; every remaining warning read and accepted.
 - [ ] `reports/netlist-check-sch.txt` and `-pcb.txt`: PASS; NOTE lines read.
 - [ ] JLCPCB capabilities page re-read; `jlcpcb.kicad_dru` still matches it.
-- [ ] Zip opened in a Gerber viewer (KiCad GerbView or JLCPCB's preview): outline closed, 48 × 26 mm, drills on the
+- [ ] Zip opened in a Gerber viewer (KiCad GerbView or JLCPCB's preview): outline closed, 56 × 26 mm, drills on the
       pads, silk readable, mask openings on every pad, bottom text mirrored correctly.
 - [ ] Render checked: pin-1 marks, labels, switch legend the right way round.
 - [ ] 1:1 paper print with the real parts laid on it: switch, TSSOPs, SOD-123 and SOD-123F, headers.
@@ -312,15 +313,13 @@ Assembly aids
 
 ## Not verified
 
-- No IO-4 schematic exists yet: `export_fab.sh` was run on the mock-up board (no schematic) and on KiCad's
-  `pic_programmer` demo for the schematic steps (ERC, parity, PDF ran without violations). The ERC-failure path
-  and the checker on a real IO-4 `kicad-cli` netlist were not exercised; the XML reader was tried on the demo's
-  real netlist and on synthetic IO-4 netlists.
-- The BOM path was tested with the v0.3 `bom.csv` against the v0.4 board (mismatches reported), with synthetic
-  BOMs (missing parts, extra parts, empty, wrong columns) and with the v0.4 `bom.csv` of 2026-12-03 23:36 (no
-  mismatch). LCSC numbers, stock and part choices in `bom.csv` were not checked by these tools.
+- The full pipeline now runs on the real v0.4 board (2026-12-05, KiCad 10.0.8 via nix): ERC 0 errors / 0
+  warnings, schematic parity OK, schematic and board netlists PASS against `nets.json`, DRC 0 errors (7
+  `lib_footprint_mismatch` warnings on the test pads, local overrides), Gerbers/CPL/BOM/PDF written. The
+  ERC-failure and BOM-mismatch paths are exercised by `hardware/tools/selftest.py` and the `--mockup` runs.
 - The Gerber zip was not uploaded to JLCPCB; the files were only checked for presence and coordinates.
 - Rotation offsets come from a community table and were not checked against JLCPCB's preview.
 - JLCPCB order-form option names, fiducial and tooling-hole dimensions, and the "Remove mark" price are from
   memory, not from a page read on 2026-12-03.
 - Design-rule values: see section 2 (automated reading of the page, not proof-read by a person).
+- LCSC numbers, stock and part choices in `bom.csv` were not checked by these tools; re-check on the order day.

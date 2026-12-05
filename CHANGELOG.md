@@ -16,6 +16,10 @@ Not to be confused with `archive/v0.3/`: that directory is the last revision of 
   board and schematic match `nets.json`; `export_fab.sh hardware/io4` writes the full JLCPCB set.
   See `docs/layout-io4.md`.
 - `nets.json`: `dnp_ok` for optional parts (C8); `check_netlist.py` reports their DNP mark as a note.
+- IO-4 board 56 × 26 mm (was 48 × 26: more room between the part groups), four rounded corners and a 2.2 mm
+  keyring / M2 hole. Purple mask, white silkscreen, ENIG (stackup in the board file, used by the renders);
+  exposed-copper "IO-4" (front) and "levelkit" (back) logos; back silkscreen redone as a pinout card. Board rerouted, same checks pass. Renders
+  in `renders/` refreshed (the previous ones still showed the mock-up).
 
 ### Fixed
 - `nets.json` carried a stale sha256 of the mock-up board (connectivity unchanged).

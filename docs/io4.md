@@ -4,7 +4,8 @@ Une seule brique, deux translateurs montés en même temps, un switch qui choisi
 Connecteurs droits des deux côtés (broches vers le haut). Le carrier vient après.
 
 La v0.4 intègre la revue indépendante [`design-review-io4.md`](design-review-io4.md) (2 bloquants, 11 corrections).
-Maquette : `hardware/boards/lk-io4.kicad_pcb`, rendus `renders/lk-io4-*.png`. **48 × 26 mm, 47 empreintes
+Maquette : `hardware/boards/lk-io4.kicad_pcb` (48 × 26 mm). Carte routée : `hardware/io4/`, rendus
+`renders/lk-io4-*.png`, **56 × 26 mm, 47 empreintes
 (40 composants + 7 pastilles de test), 33 nets**, aucun chevauchement de courtyard. Non routée : le vrai schéma et
 le routage seront faits à la main ; `hardware/tools/check_netlist.py` compare alors le schéma à
 `hardware/io4/nets.json`.

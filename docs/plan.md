@@ -10,7 +10,7 @@ unknown boards (clips and loose wires). Decided on 2026-12-02, revised 2026-12-0
 |---|---|
 | Use case | Hardware hacking/repair: unknown pinouts, mostly 1.8 / 3.3 V, sometimes 5 V |
 | Split | **One board per type of signal**, not per protocol. The chip fitted and the firmware choose the protocol. |
-| Size | IO-4: 48 × 26 mm, 4 lines. Double width only for 8-line bricks. |
+| Size | IO-4: 56 × 26 mm, 4 lines (48 mm until 2026-12-05, lengthened for room; the 26 mm along the headers is the carrier pitch). Double width only for 8-line bricks. |
 | Host side | **Straight** 1×6 header, pins up (S1–S4, GND, 3V3, Pmod order). **No ID pin** (stock firmwares never read it). How it meets the carrier: decided with the carrier. |
 | Target side | Plain Dupont 1×6, same order (S1–S4, GND, VREF). 220 Ω per push-pull line (not on open drain: it would eat the I²C low margin). |
 | VREF | Always from the target. "VREF present" detector = TLV3012B comparator on VREF/2 (on ~0.97 V, off ~0.87 V): drives the translator enables and lights the VREF LED from 3V3. Without VREF the translators are off, which replaces the ARM switch. Target pull-ups are fed through a Schottky so live target lines cannot fake VREF. |
@@ -54,7 +54,7 @@ to IO-4, fast lanes left unconnected. No active parts.
 
 | Board | Size | Notes |
 |---|---|---|
-| IO-4 | 48 × 26 mm | TXU0204 or TXU0304 **and** LSF0204 fitted, DPDT switch picks the mode. v0.4 after design review. Full proposal: [`io4.md`](io4.md) |
+| IO-4 | 56 × 26 mm | TXU0204 or TXU0304 **and** LSF0204 fitted, DPDT switch picks the mode. v0.4 after design review. Full proposal: [`io4.md`](io4.md) |
 | Carrier | to redo | Next step: how a pins-up brick meets the Pico (sockets A = GP2–5, B = GP6–9, C = GP16–19 kept) |
 
 Dropped on 2026-12-03: SWD-4 (SWD goes through IO-4 in LSF mode with stock debugprobe). Set aside for later: CAN,

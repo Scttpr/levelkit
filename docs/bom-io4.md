@@ -196,12 +196,12 @@ The basket line buys full minimum quantities (100 of each resistor value, 20 dio
 
 **This is an estimate, not a quote.** Fees are from the JLCPCB assembly FAQ read on 2026-12-03 (setup $8, stencil
 $1.50, $3 per extended part type, $0.0017 per SMT joint). Part prices are assumed equal to LCSC, which JLC does not
-guarantee. The bare PCB price is the ~$2 for 5 pieces from `plan.md`, not re-quoted for the 48 × 26 mm board; the
+guarantee. The bare PCB price is the ~$2 for 5 pieces from `plan.md`, not re-quoted for the 56 × 26 mm board; the
 50-piece PCB price is a guess. SMT on one side, headers soldered by hand, C8 not fitted, 134 SMT joints per board.
 
 | | 5 boards | 50 boards |
 |---|---|---|
-| PCB, 48 × 26 mm, 2 layers | ~2 | ~10 (guess) |
+| PCB, 56 × 26 mm, 2 layers | ~2 | ~10 (guess) |
 | Setup + stencil | 9.50 | 9.50 |
 | Extended part fees, 12 × $3 | 36.00 | 36.00 |
 | SMT joints | 1.14 | 11.39 |
