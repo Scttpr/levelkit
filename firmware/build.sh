@@ -11,8 +11,8 @@
 # gcc-arm-embedded, picotool, pioasm, python3); nothing is installed.
 #
 # Environment:
-#   NIXPKGS   flake ref for the toolchain          (default: nixpkgs)
-#             pin it, e.g. github:NixOS/nixpkgs/<rev>, for a reproducible build
+#   NIXPKGS   flake ref for the toolchain (default: this repository's flake,
+#             pinned by flake.lock; override e.g. with github:NixOS/nixpkgs/<rev>)
 #   WORK      where upstream sources and build trees go
 #             (default: ${XDG_CACHE_HOME:-~/.cache}/levelkit-fw)
 #   OUT       where UF2 files go                    (default: firmware/out)
@@ -20,7 +20,8 @@
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-NIXPKGS=${NIXPKGS:-nixpkgs}
+ROOT=$(cd "$HERE/.." && pwd)
+NIXPKGS=${NIXPKGS:-$ROOT}
 WORK=${WORK:-${XDG_CACHE_HOME:-$HOME/.cache}/levelkit-fw}
 OUT=${OUT:-$HERE/out}
 BOARDS=${BOARDS:-pico2 pico}
@@ -30,8 +31,7 @@ ALL="debugprobe pico-serprog pico-dirtyjtag bluetag i2c-interface logicanalyzer 
 if [ -z "${LEVELKIT_FW_ENV:-}" ]; then
     command -v nix >/dev/null || { echo "nix is required (or set LEVELKIT_FW_ENV=1 with PICO_SDK_PATH, cmake, ninja, arm-none-eabi-gcc, picotool, python3 on PATH)" >&2; exit 1; }
     pkg() { nix build --no-link --print-out-paths "$NIXPKGS#$1" | head -n1; }
-    sdk=$(nix build --no-link --print-out-paths --impure --expr \
-        "(builtins.getFlake \"$NIXPKGS\").legacyPackages.\${builtins.currentSystem}.pico-sdk.override { withSubmodules = true; }")
+    sdk=$(pkg pico-sdk)      # the repo flake exposes pico-sdk built with its submodules
     export PICO_SDK_PATH=$sdk/lib/pico-sdk
     export LEVELKIT_PICOTOOL_DIR=$(pkg picotool)/lib/cmake/picotool
     export LEVELKIT_PIOASM_DIR=$(pkg pioasm)/lib/cmake/pioasm

@@ -1,12 +1,16 @@
-# Source this file: finds KiCad through nix exactly as hardware/gen/build.sh does and exports
+# Source this file: finds KiCad through nix and exports
 #   KICAD_CLI            path of kicad-cli
 #   PYTHONPATH           so that `import pcbnew` works
 #   KICAD_FOOTPRINT_DIR  stock footprint libraries
 #   KICAD{9,10}_3DMODEL_DIR
 # and defines py(), a python3 that can import pcbnew (there is no python3 on PATH).
-# Set KICAD_CLI beforehand to use another KiCad (then PYTHONPATH etc. are left to you).
+# Tools resolve from this repository's flake (flake.lock pins nixpkgs); set FLAKE=nixpkgs
+# to use your registry instead. Set KICAD_CLI beforehand to use another KiCad
+# (then PYTHONPATH etc. are left to you).
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+FLAKE=${FLAKE:-$ROOT}
 if [[ -z "${KICAD_CLI:-}" ]]; then
-  _kicad=$(nix build --no-link --print-out-paths nixpkgs#kicad)
+  _kicad=$(nix build --no-link --print-out-paths "$FLAKE#kicad")
   _base=$(grep -o '/nix/store/[a-z0-9]*-kicad-base-[0-9.]*' "$_kicad/bin/kicad-cli" | head -1)
   _fps=$(grep -o '/nix/store/[a-z0-9]*-kicad-footprints-[a-z0-9]*' "$_kicad/bin/kicad-cli" | head -1)
   _p3d=$(grep -o '/nix/store/[a-z0-9]*-kicad-packages3d-[a-z0-9]*' "$_kicad/bin/kicad-cli" | head -1)
@@ -18,5 +22,5 @@ if [[ -z "${KICAD_CLI:-}" ]]; then
   unset _kicad _base _fps _p3d _site
 fi
 py() {
-  if command -v python3 >/dev/null 2>&1; then python3 -B "$@"; else nix shell nixpkgs#python3 -c python3 -B "$@"; fi
+  if command -v python3 >/dev/null 2>&1; then python3 -B "$@"; else nix shell "$FLAKE#python3" -c python3 -B "$@"; fi
 }

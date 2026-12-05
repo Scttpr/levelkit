@@ -11,8 +11,9 @@ By contributing you agree that your work is published under the licences listed 
 ## Build the IO-4 board
 
 The only requirement is [Nix](https://nixos.org/download/) with the `nix-command` and `flakes` features
-enabled. KiCad and Python come from nixpkgs; nothing else is installed. The first run downloads KiCad and its
-libraries (several GB).
+enabled. Nothing is installed globally: `nix develop` gives the pinned dev shell (`flake.lock`: KiCad,
+Python, Freerouting, reuse, gh, the Pico toolchain), and the commands below resolve the same pinned tools
+from the repo flake on their own. The first run downloads KiCad and its libraries (several GB).
 
 ```sh
 source hardware/tools/kicad-env.sh

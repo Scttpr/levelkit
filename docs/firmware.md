@@ -173,25 +173,16 @@ debugprobe needs SWDIO = SWCLK + 1 and a UART1 pin pair (GP8/GP9 fits socket B S
 I²C firmware needs an SDA/SCL pair of one controller (GP6/7 = I2C1, GP16/17 = I2C0, GP18/19 = I2C1) and the
 matching `I2C_INST`; both logic analyzers sample a contiguous range starting at a base pin.
 
-## Reproducibility: the toolchain is not pinned yet
+## Reproducibility: the toolchain is pinned by the repo flake
 
-The upstream firmware sources are pinned by commit hash. The toolchain is not: `build.sh` uses the flake
-reference `nixpkgs` from the machine's registry, so pico-sdk, picotool, pioasm, GCC and CMake follow whatever
-nixpkgs the builder has. The builds of 2026-12-03 used a local nixpkgs 26.11 snapshot with no recorded revision
-(pico-sdk 2.3.1, Arm GNU Toolchain 15.3.Rel1, CMake 4.4.4); the UF2 hashes in `firmware/out/SHA256SUMS` are
-tied to that. `NIXPKGS=github:NixOS/nixpkgs/<rev> firmware/build.sh` already works, but nothing records the
-revision. Two ways to pin it, neither implemented:
+The upstream firmware sources are pinned by commit hash, and since 2026-12-05 the toolchain is pinned too:
+`build.sh` uses the repository flake by default (`NIXPKGS` defaults to the repo root; `flake.lock` records the
+nixpkgs revision, `c555305170f8bdcc9d420912c04cdf3d6d61d08c` of 2026-12-01, and its hash). `nix flake update` is
+the only way the toolchain changes, and the diff of the lock file shows it. Override with
+`NIXPKGS=github:NixOS/nixpkgs/<rev> firmware/build.sh` for a one-off build.
 
-1. **`flake.nix` + `flake.lock` in `firmware/`** (preferred). The flake has one input (`nixpkgs`) and exposes a
-   dev shell with cmake, ninja, gcc-arm-embedded, python3, picotool, pioasm and pico-sdk with submodules;
-   `build.sh` runs inside `nix develop ./firmware` instead of `nix shell nixpkgs#…`. `flake.lock` stores the
-   revision and its hash and is committed; `nix flake update` is the only way the toolchain changes, and the
-   diff of the lock file shows it.
-2. **A fixed nixpkgs tarball URL** as the default of `NIXPKGS` in `build.sh`, for example
-   `https://github.com/NixOS/nixpkgs/archive/<40-hex-commit>.tar.gz`, with the commit written in the script.
-   No extra file, but no content hash either unless the script passes one (`builtins.fetchTarball` with
-   `sha256`), and it is easy to override without leaving a trace.
-
-Either way, pick the revision by rebuilding the 14 UF2 files with it and recording the new `SHA256SUMS`. Whether
-the output is bit-for-bit reproducible between two machines on the same revision has not been checked
-(debugprobe embeds a git-derived version string; build paths may leak into the ELF, not necessarily the UF2).
+The builds of 2026-12-03 used an unpinned local nixpkgs 26.11 snapshot (pico-sdk 2.3.1, Arm GNU Toolchain
+15.3.Rel1, CMake 4.4.4); the UF2 hashes in `firmware/out/SHA256SUMS` are tied to that snapshot. Rebuild the
+14 UF2 files with the pinned flake and record the new `SHA256SUMS`. Whether the output is bit-for-bit
+reproducible between two machines on the same revision has not been checked (debugprobe embeds a git-derived
+version string; build paths may leak into the ELF, not necessarily the UF2).

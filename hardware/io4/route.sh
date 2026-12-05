@@ -5,8 +5,9 @@
 # Exit 1 if DRC reports an error or the board differs from nets.json.
 set -euo pipefail
 cd "$(dirname "$0")"
+ROOT=$(cd ../.. && pwd); FLAKE=${FLAKE:-$ROOT}   # repo flake (flake.lock pins nixpkgs)
 source ../tools/kicad-env.sh
-FR=$(nix build --no-link --print-out-paths nixpkgs#freerouting)/bin/freerouting
+FR=$(nix build --no-link --print-out-paths "$FLAKE#freerouting")/bin/freerouting
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 py layout.py place 2>&1 | grep -v "Adding duplicate"
 "$FR" -de io4.dsn -do "$TMP/io4.ses" --router.autorouter.max_passes="${PASSES:-50}" --gui.enabled=false \

@@ -26,6 +26,11 @@ Not to be confused with `archive/v0.3/`: that directory is the last revision of 
 - `hardware/gen/build.sh`: header no longer names the removed `txu4` board; `PYTHONPATH` follows the Python
   minor version instead of hard-coding `python3.14`.
 - IO-4 back silkscreen carries `CERN-OHL-P-2.0` (source-location notice, CERN-OHL-P-2.0).
+- Added `flake.nix` + `flake.lock`: nixpkgs is now pinned (rev `c555305170f8bdcc9d420912c04cdf3d6d61d08c`,
+  2026-12-01). The flake exposes the tools as packages (`kicad`, `freerouting`, `reuse`, `gh`, `python3`,
+  the Pico toolchain, `pico-sdk` with submodules) and a dev shell (`nix develop`, includes `gh`).
+  `hardware/tools/kicad-env.sh`, `hardware/gen/build.sh`, `hardware/io4/route.sh` and `firmware/build.sh`
+  resolve their tools from this flake by default (`FLAKE` / `NIXPKGS` still override).
 
 ### Added
 - IO-4 KiCad project in `hardware/io4/`: schematic (`schematic.py`, project symbols for TXU0x04, LSF0204, TLV3012B,

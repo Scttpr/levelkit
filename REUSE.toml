@@ -51,6 +51,8 @@ path = [
   "firmware/pico-dirtyjtag/**",
   ".gitignore",
   ".github/**",
+  "flake.nix",
+  "flake.lock",
   "archive/v0.3/**.py",
   "archive/v0.3/**.sh",
   "archive/v0.3/.gitignore",

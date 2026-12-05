@@ -38,7 +38,9 @@ Target side 1.1–5.5 V (TXU) or 1.3–5.5 V (LSF), reference always taken from 
 
 ## Build
 
-Everything runs through nix (KiCad, Python, the Pico toolchain).
+Everything runs through nix, pinned by `flake.lock`. `nix develop` drops you into the full shell (KiCad,
+Python, Freerouting, reuse, gh, the Pico toolchain); the commands below also work standalone and resolve the
+same pinned tools from the repo flake.
 
 ```sh
 source hardware/tools/kicad-env.sh
