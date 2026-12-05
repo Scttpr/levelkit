@@ -31,6 +31,6 @@ body:
     attributes:
       label: Checks
       options:
-        - label: I ran `hardware/tools/export_fab.sh --no-3d hardware/io4` and all checks pass
+        - label: "I ran `hardware/tools/export_fab.sh --no-3d hardware/io4` and all checks pass"
         - label: nets.json / bom.csv / docs updated accordingly
-        - label: `py hardware/tools/selftest.py <tmp>` passes
+        - label: "`py hardware/tools/selftest.py <tmp>` passes"
