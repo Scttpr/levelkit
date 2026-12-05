@@ -6,5 +6,16 @@ fp-info-cache
 # manufacturer datasheets (copyright)
 datasheets/
 firmware/out/
-# KiCad lock files
+# KiCad leftovers
 ~*.lck
+*.kicad_sch-bak
+*.kicad_pcb-bak
+_autosave-*
+# Freerouting
+*.dsn
+*.ses
+# Nix, editors, assistant folders
+.direnv/
+.vscode/
+.idea/
+.claude/
