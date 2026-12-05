@@ -1,179 +1,178 @@
-# IO-4 v0.4 : proposition complète
+# IO-4 v0.4: full proposal
 
-Une seule brique, deux translateurs montés en même temps, un switch qui choisit lequel est actif.
-Connecteurs droits des deux côtés (broches vers le haut). Le carrier vient après.
+One brick, two translators fitted at the same time, a switch picks which one is active.
+Straight headers on both sides (pins up). The carrier comes next.
 
-La v0.4 intègre la revue indépendante [`design-review-io4.md`](design-review-io4.md) (2 bloquants, 11 corrections).
-Maquette : `hardware/boards/lk-io4.kicad_pcb` (48 × 26 mm). Carte routée : `hardware/io4/`, rendus
-`renders/lk-io4-*.png`, **56 × 26 mm, 47 empreintes
-(40 composants + 7 pastilles de test), 33 nets**, aucun chevauchement de courtyard. Non routée : le vrai schéma et
-le routage seront faits à la main ; `hardware/tools/check_netlist.py` compare alors le schéma à
+v0.4 incorporates the independent review [`design-review-io4.md`](design-review-io4.md) (2 blockers,
+11 corrections). Mock-up: `hardware/boards/lk-io4.kicad_pcb` (48 × 26 mm). Routed board: `hardware/io4/`,
+renders `renders/lk-io4-*.png`, **56 × 26 mm, 47 footprints (40 parts + 7 test pads), 33 nets**, no courtyard
+overlap. `hardware/tools/check_netlist.py` compares the schematic and the board against
 `hardware/io4/nets.json`.
 
-## Principe
+## Principle
 
 ```
-HOST (1x6, broches haut)                                                TARGET (Dupont 1x6, broches haut)
+HOST (1x6, pins up)                                                       TARGET (Dupont 1x6, pins up)
  S1..S4 ─┬─ RN1 4x4k7 → 3V3                           RN2 4x4k7 → PU_T ─|◄─ D3 ── VREF
          ├─ RN4 4x100 Ω ─ U1 TXU0204|0304 ─ 4x220 Ω ───┤
          └─────────────── U2 LSF0204 ────── RN3 4x33 Ω ┼─ D1 TPD4E1U06 ── S1..S4
                                                        │
- 3V3 ── U1 VCCA, U2 Vref_B, U3 V+           VREF_T ── 22 Ω ── VREF ── TVS 5 V, 22 k fuite, 1 µF, U1 VCCB
+ 3V3 ── U1 VCCA, U2 Vref_B, U3 V+           VREF_T ── 22 Ω ── VREF ── TVS 5 V, 22 k bleed, 1 µF, U1 VCCB
  18 k / 10 k → U2 Vref_A = 1.18 V                                 │
-                                   U3 TLV3012B : IN+ = VREF/2, IN− = 0.478 V, 3M3 d'hystérésis ── EN_RAW ── LED
+                                   U3 TLV3012B : IN+ = VREF/2, IN− = 0.478 V, 3M3 hysteresis ── EN_RAW ── LED
                                                                     │
-                                   SW1 : EN_RAW → U1 OE (TXU)  ou  U2 EN (LSF) ; l'autre tiré à 0 par 10 k
+                                   SW1 : EN_RAW → U1 OE (TXU)  or  U2 EN (LSF) ; the other pulled to 0 by 10 k
 ```
 
-Les deux puces sont en parallèle sur les mêmes lignes. Celle qui n'est pas choisie a son OE/EN à 0 :
-- **TXU0x04, OE = 0** : toutes les sorties en haute impédance ; restent ses entrées (pull-down interne 5 MΩ).
-- **LSF0204, EN = 0** : interrupteur ouvert, « high-impedance state exists between ports » (SLVSCP5H),
-  Cio(off) 5–6 pF.
+The two chips are in parallel on the same lines. The one that is not selected has its OE/EN at 0:
+- **TXU0x04, OE = 0**: all outputs high-impedance; its inputs remain (internal 5 MΩ pull-down).
+- **LSF0204, EN = 0**: switch open, "high-impedance state exists between ports" (SLVSCP5H), Cio(off) 5–6 pF.
 
-Un seul mode à la fois, une seule carte pour les deux modes. Le seul choix au montage est la variante TXU
-(0204 pour l'UART, 0304 pour SPI/JTAG/ISP) : une case à cocher en sérigraphie dit laquelle est montée.
+One mode at a time, one board for both modes. The only assembly choice is the TXU variant (0204 for UART,
+0304 for SPI/JTAG/ISP): a silkscreen checkbox says which one is fitted.
 
-## Brochage et croisement
+## Pinout and channel swap
 
-TXU0x04 et LSF0204 en PW ont le même brochage : 1 alim/réf A, 2–5 A1–A4, 6 NC, 7 GND, 8 OE/EN actif haut,
-9 NC, 10–13 B4–B1, 14 alim/réf B. A = côté Pico, B = côté cible.
+TXU0x04 and LSF0204 in PW have the same pinout: 1 supply/ref A, 2–5 A1–A4, 6 NC, 7 GND, 8 OE/EN active high,
+9 NC, 10–13 B4–B1, 14 supply/ref B. A = Pico side, B = target side.
 
-Canaux 2 et 3 croisés sur les deux puces (S2 = canal 3, S3 = canal 2) :
+Channels 2 and 3 are swapped on both chips (S2 = channel 3, S3 = channel 2):
 
-| Signal | GPIO socket A | TXU0204 | TXU0304 | LSF0204 |
+| Signal | Socket A GPIO | TXU0204 | TXU0304 | LSF0204 |
 |---|---|---|---|---|
-| S1 | GP2 | sortie | sortie | ⇄ |
-| S2 | GP3 | entrée | sortie | ⇄ |
-| S3 | GP4 | sortie | sortie | ⇄ |
-| S4 | GP5 | entrée | entrée | ⇄ |
+| S1 | GP2 | output | output | ⇄ |
+| S2 | GP3 | input | output | ⇄ |
+| S3 | GP4 | output | output | ⇄ |
+| S4 | GP5 | input | input | ⇄ |
 
-Avec la TXU0204, TX tombe sur un GPIO pair et RX sur l'impair suivant : UART matériel du RP2350 sur
-n'importe quel socket (GP4/5, GP8/9, GP16/17).
+With the TXU0204, TX lands on an even GPIO and RX on the following odd one: a hardware UART of the RP2350 on
+any socket (GP4/5, GP8/9, GP16/17).
 
-## « VREF présent » : U3 TLV3012B
+## "VREF present": U3 TLV3012B
 
-Comparateur push-pull avec référence 1.242 V intégrée (SBOS300C : OUT 1, V− 2, IN+ 3, IN− 4, REF 5, V+ 6),
-alimenté par le 3V3, entrées « fail-safe », hystérésis et POR intégrés.
+Push-pull comparator with a built-in 1.242 V reference (SBOS300C: OUT 1, V− 2, IN+ 3, IN− 4, REF 5, V+ 6),
+powered from 3V3, fail-safe inputs, built-in hysteresis and POR.
 
-- IN+ = VREF / 2 (100 k / 100 k) ; au plus 2.75 V pour VREF = 5.5 V, dans la plage d'entrée (V+ + 0.2 V).
+- IN+ = VREF / 2 (100 k / 100 k); at most 2.75 V for VREF = 5.5 V, inside the input range (V+ + 0.2 V).
 - IN− = REF × 100 / 260 = 0.478 V (160 k / 100 k).
-- 3M3 de OUT vers IN+ : **activation au-dessus de ~0.97 V, coupure en dessous de ~0.87 V** (calcul, à mesurer).
-- Empreinte 1 nF sur IN+ (optionnelle) contre les rebonds avec des fils volants.
-- EN_RAW (sortie) allume la LED VREF depuis le 3V3 : elle marche dès 1.1 V côté cible.
+- 3M3 from OUT to IN+: **turns on above ~0.97 V, off below ~0.87 V** (calculation, to be measured).
+- 1 nF footprint on IN+ (optional) against chatter with loose wires.
+- EN_RAW (output) lights the VREF LED from 3V3: it works from 1.1 V on the target side.
 
-Pourquoi ce changement : la v0.3 utilisait un SN74LXC1T45 dont le seuil n'est pas spécifié entre 0.1 et 1.1 V.
-En mode LSF, une broche du Pico à l'état haut peut maintenir une cible éteinte vers 0.6 V (déduction du relecteur) :
-ou un peu plus (0.7–0.9 V, cible peu chargée) : le seuil de coupure à 0.87 V reste au-dessus.
+Why this change: v0.3 used an SN74LXC1T45 whose threshold is unspecified between 0.1 and 1.1 V. In LSF mode, a
+Pico pin driven high can hold an unpowered target at about 0.6 V (reviewer's reading): or a bit more
+(0.7–0.9 V, lightly loaded target): the 0.87 V turn-off threshold stays above that.
 
-Front sur EN du LSF0204 : la datasheet demande ≤ 10 ns/V. Le TLV3012B (version B) annonce 10 ns de temps de montée
-(20–80 %) : le chiffre est tenu sur les deux fronts. À confirmer à l'oscilloscope.
+Edge on the LSF0204's EN: the datasheet asks for ≤ 10 ns/V. The TLV3012B (B version) specifies a 10 ns rise
+time (20–80 %): the figure is met on both edges. To be confirmed on a scope.
 
-## VREF fantôme : D3
+## Phantom VREF: D3
 
-En v0.3, les pull-ups cible reliaient les lignes à VREF. Fil VREF débranché et lignes cible à l'état haut, VREF
-remontait à ~3.15 V à travers eux : translateur activé et LED allumée sans VREF. Correction : les pull-ups cible
-(RN2) sont alimentés par VREF **à travers une Schottky D3** (anode VREF). Les lignes ne peuvent plus alimenter VREF.
-Niveau haut au repos : VREF − 0.2 à 0.3 V (≥ 1.5 V pour une cible 1.8 V, au-dessus de VIH = 1.17 V). Les pull-ups sont
-maintenant permanents : en mode TXU, RN2 ne relie plus les quatre lignes entre elles par un commun flottant.
+In v0.3, the target pull-ups tied the lines to VREF. VREF wire unplugged and target lines high, VREF floated
+up to ~3.15 V through them: translator enabled and LED on without VREF. Fix: the target pull-ups (RN2) are
+fed from VREF **through a Schottky D3** (anode at VREF). The lines can no longer feed VREF. Idle high level:
+VREF − 0.2 to 0.3 V (≥ 1.5 V for a 1.8 V target, above VIH = 1.17 V). The pull-ups are now permanent: in TXU
+mode, RN2 no longer ties the four lines together through a floating common.
 
-## Le switch
+## The switch
 
-C&K **JS202011JCQN**, DPDT CMS. Pôle A (1-2-3, commun 2) : EN_RAW vers U1 OE (position TXU) ou U2 EN
-(position LSF). OE_TXU et EN_LSF ont chacun 10 k vers GND : la puce non choisie, et les deux pendant le
-basculement, sont éteintes. Pôle B (4-5-6) câblé en parallèle du pôle A : la datasheet C&K confirme que 2-1 se
-ferme avec 5-4 et 2-3 avec 5-6. Contacts argentés (6 V, 0.3 A), courant commuté 0.33 mA : deux contacts en
-parallèle fiabilisent. La datasheet ne garantit ni charge minimale ni ordre d'ouverture/fermeture : à tester.
+C&K **JS202011JCQN**, SMD DPDT. Pole A (1-2-3, common 2): EN_RAW to U1 OE (TXU position) or U2 EN (LSF
+position). OE_TXU and EN_LSF each have 10 k to GND: the chip that is not selected, and both during the
+switching transition, are off. Pole B (4-5-6) wired in parallel with pole A: the C&K datasheet confirms that
+2-1 closes together with 5-4 and 2-3 with 5-6. Silver contacts (6 V, 0.3 A), switched current 0.33 mA: two
+contacts in parallel for reliability. The datasheet guarantees neither a minimum load nor a
+break-before-make order: to be tested.
 
-**Mauvaise position, rien ne casse** :
-- TXU sur un bus I²C : contention limitée par 220 Ω (~15 mA à 3.3 V, ~23 mA à 5 V, au-dessus du courant de
-  sortie recommandé, sous le maximum absolu). Ça ne marche pas, sans dégât attendu ; à ne pas laisser durer.
-- LSF sur un UART ou du SPI lent : ça marche, fronts plus mous.
-- Firmware ou variante TXU inadaptés (sortie TXU face à une sortie du Pico) : limité par RN4 (100 Ω, ~22 mA).
+**Wrong position, nothing breaks**:
+- TXU on an I²C bus: contention limited by 220 Ω (~15 mA at 3.3 V, ~23 mA at 5 V, above the recommended
+  output current, below the absolute maximum). It does not work, no damage expected; do not leave it running.
+- LSF on a UART or slow SPI: it works, with softer edges.
+- Unsuitable firmware or TXU variant (a TXU output facing a Pico output): limited by RN4 (100 Ω, ~22 mA).
 
-## Valeurs
+## Values
 
-Les repères (R1, D3…) de ce document sont fonctionnels ; ceux de la maquette sont numérotés par ordre de
-placement. La BOM (`hardware/io4/bom.csv`) suit la maquette.
+The references in this document (R1, D3…) are functional; those of the mock-up are numbered in placement
+order. The BOM (`hardware/io4/bom.csv`) follows the mock-up.
 
-| Fonction | Valeur | Rôle |
+| Function | Value | Role |
 |---|---|---|
-| U1 | TXU0204PWR **ou** TXU0304PWR | push-pull, choix au montage |
-| U2 | LSF0204PWR | drain ouvert, bidirectionnel |
-| U3 | TLV3012B (SOT-23-6) | comparateur « VREF présent » |
-| D1 | TPD4E1U06DBVR | ESD sur S1–S4 (VRWM 5.5 V) |
-| D2 | SMF5.0A (SOD-123F) | TVS sur VREF |
-| D3 | Schottky faible fuite type BAT54, SOD-123 | anti-retour des pull-ups cible |
-| 4 × R | 220 Ω | série TXU côté cible |
-| RN1, RN2 | 4 × 4k7 | pull-ups côté Pico (→ 3V3) et côté cible (→ PU_T) |
-| RN3 | 4 × 33 Ω | série LSF côté cible |
-| RN4 | 4 × 100 Ω | série TXU côté Pico |
+| U1 | TXU0204PWR **or** TXU0304PWR | push-pull, assembly choice |
+| U2 | LSF0204PWR | open drain, bidirectional |
+| U3 | TLV3012B (SOT-23-6) | "VREF present" comparator |
+| D1 | TPD4E1U06DBVR | ESD on S1–S4 (VRWM 5.5 V) |
+| D2 | SMF5.0A (SOD-123F) | TVS on VREF |
+| D3 | low-leakage Schottky, e.g. BAT54, SOD-123 | target pull-up back-feed blocker |
+| 4 × R | 220 Ω | series, TXU target side |
+| RN1, RN2 | 4 × 4k7 | pull-ups, Pico side (→ 3V3) and target side (→ PU_T) |
+| RN3 | 4 × 33 Ω | series, LSF target side |
+| RN4 | 4 × 100 Ω | series, TXU Pico side |
 | R | 18 k, 10 k | Vref_A = 1.18 V |
-| R | 100 k, 100 k | diviseur VREF / 2 |
-| R | 160 k, 100 k | seuil 0.478 V depuis REF |
-| R | 3M3 | hystérésis |
-| C | 1 nF (optionnel) | filtre sur IN+ |
-| R | 22 Ω | limiteur d'appel sur VREF (pas un fusible) |
-| R | 22 k | fuite VREF → GND (VREF < 100 mV fil débranché) |
-| R | 3 × 10 k | EN_RAW, OE_TXU, EN_LSF vers GND |
+| R | 100 k, 100 k | VREF / 2 divider |
+| R | 160 k, 100 k | 0.478 V threshold from REF |
+| R | 3M3 | hysteresis |
+| C | 1 nF (optional) | filter on IN+ |
+| R | 22 Ω | VREF inrush limiter (not a fuse) |
+| R | 22 k | VREF → GND bleed (VREF < 100 mV, wire unplugged) |
+| R | 3 × 10 k | EN_RAW, OE_TXU, EN_LSF to GND |
 | R | 1 k | LED |
-| C | 6 × 100 nF, 2 × 1 µF | découplage ; 1 µF sur 3V3 à l'entrée et sur VREF |
-| LED | jaune-vert 0603, Vf ≈ 2 V | VREF présent |
-| SW1 | C&K JS202011JCQN | mode TXU / LSF |
-| J1, J2 | barrette mâle 1×6 droite 2.54 mm | hôte, cible |
-| TP | 7 pastilles 1 mm | 3V3, VREF, VA, EN_RAW, OE_TXU, EN_LSF, GND |
+| C | 6 × 100 nF, 2 × 1 µF | decoupling; 1 µF on 3V3 at the input and on VREF |
+| LED | yellow-green 0603, Vf ≈ 2 V | VREF present |
+| SW1 | C&K JS202011JCQN | TXU / LSF mode |
+| J1, J2 | straight male header 1×6, 2.54 mm | host, target |
+| TP | 7 pads, 1 mm | 3V3, VREF, VA, EN_RAW, OE_TXU, EN_LSF, GND |
 
-Tout est soudable à la main (TSSOP-14, SOT-23-6, SOD-123, 0603, réseaux 4×0603).
+Everything is hand-solderable (TSSOP-14, SOT-23-6, SOD-123, 0603, 4×0603 arrays).
 
-## Limites assumées
+## Assumed limits
 
-- **VREF max 5.5 V.** Un transitoire est absorbé par la TVS. Une surtension tenue (12 V) ou une inversion
-  endommage la carte : aucune TVS 5 V ne garde les puces sous leur maximum absolu de 6.5 V. La 22 Ω ne protège pas.
-- **12 V sur une ligne de signal** détruit D1 et probablement U2. Mesurer avant de brancher.
-- **LSF : cibles 1.3–5.5 V** (en dessous, la ligne est tirée vers Vref_A). TXU : 1.1–5.5 V, mais à 1.1–1.2 V une
-  entrée TXU non connectée a un niveau indéfini (chute de D3).
-- En I²C vers une cible 1.8 V, régler les sorties du Pico sur 8–12 mA.
-- Vref_A = 1.18 V place l'inflexion des fronts montants vers 1.2 V, dans la zone de seuil des cibles 1.8 V :
-  risque sur les horloges (SWCLK, SCL) avec des fils volants, à mesurer.
-- Brancher GND en premier. Pas de détrompage.
+- **VREF max 5.5 V.** A transient is absorbed by the TVS. A sustained over-voltage (12 V) or a reversal
+  damages the board: no 5 V TVS keeps the chips below their 6.5 V absolute maximum. The 22 Ω does not protect.
+- **12 V on a signal line** destroys D1 and probably U2. Measure before connecting.
+- **LSF: targets 1.3–5.5 V** (below that, the line is pulled toward Vref_A). TXU: 1.1–5.5 V, but at
+  1.1–1.2 V an unconnected TXU input has an undefined level (D3 drop).
+- For I²C to a 1.8 V target, set the Pico outputs to 8–12 mA.
+- Vref_A = 1.18 V puts the rising-edge inflection at about 1.2 V, in the threshold zone of 1.8 V targets:
+  a risk on clocks (SWCLK, SCL) with loose wires, to be measured.
+- Connect GND first. No keying.
 
-## Usages
+## Uses
 
-| Usage | Mode | Puce | Broches (socket A) | Firmware (`firmware/build.sh`) |
+| Use | Mode | Chip | Pins (socket A) | Firmware (`firmware/build.sh`) |
 |---|---|---|---|---|
-| UART | TXU | 0204 | S3 = GP4 TX, S4 = GP5 RX | debugprobe, sans modification |
-| SPI flash | TXU | 0304 | S1 SCK, S2 MOSI, S3 CS, S4 MISO | pico-serprog, 4 broches redéfinies |
-| JTAG | TXU | 0304 | S1 TCK, S2 TMS, S3 TDI, S4 TDO | pico-dirtyJtag, bloc de carte ajouté |
-| SWD + UART | LSF | — | S1 SWCLK, S2 SWDIO, S3/S4 UART | debugprobe, sans modification ; ~1 MHz, pas de nRESET |
-| I²C, SMBus, DDC 5 V | LSF | — | S1 SDA, S2 SCL | rp2040-i2c-interface |
-| Sonde 4 entrées | LSF | — | S1–S4 | logicanalyzer (gusmanb) ou sigrok-pico |
-| Recherche de broches | LSF | — | S1–S4 | blueTag, base GP2, 4 canaux |
-| 1-Wire, UPDI, SWIM, AVR ISP | — | — | — | firmware non choisi |
+| UART | TXU | 0204 | S3 = GP4 TX, S4 = GP5 RX | debugprobe, unmodified |
+| SPI flash | TXU | 0304 | S1 SCK, S2 MOSI, S3 CS, S4 MISO | pico-serprog, 4 pins redefined |
+| JTAG | TXU | 0304 | S1 TCK, S2 TMS, S3 TDI, S4 TDO | pico-dirtyJtag, board block added |
+| SWD + UART | LSF | — | S1 SWCLK, S2 SWDIO, S3/S4 UART | debugprobe, unmodified; ~1 MHz, no nRESET |
+| I²C, SMBus, 5 V DDC | LSF | — | S1 SDA, S2 SCL | rp2040-i2c-interface |
+| 4-input probe | LSF | — | S1–S4 | logicanalyzer (gusmanb) or sigrok-pico |
+| Pin finding | LSF | — | S1–S4 | blueTag, base GP2, 4 channels |
+| 1-Wire, UPDI, SWIM, AVR ISP | — | — | — | no firmware chosen yet |
 
-Détails, commits et licences : [`firmware.md`](firmware.md). Les 14 UF2 (7 firmwares × Pico 2 et Pico) compilent ;
-aucun n'a tourné sur du matériel.
+Details, commits and licences: [`firmware.md`](firmware.md). The 14 UF2 files (7 firmwares × Pico 2 and Pico)
+build; none has run on hardware.
 
-### Recherche de broches (blueTag)
+### Pin finding (blueTag)
 
-- Mode LSF obligatoire (directions inconnues). blueTag détecte JTAG et SWD ; **il n'a pas de recherche d'UART**.
-- 4 canaux seulement (blueTag en gère 16) : JTAG si les 4 points candidats sont déjà repérés (24 ordres testés),
-  SWD parmi 4 points. Sur un connecteur de 10–20 points, il faut déplacer les fils.
-- Le build levelkit démarre à GP2 sur 4 canaux. Ses modes adaptateur gardent des broches fixes GP0–4 : pour s'en
-  servir ensuite, reflasher debugprobe. Support RP2350 « expérimental » en amont.
-- Les pull-ups 4k7 sont toujours actifs : ils peuvent tirer une broche de configuration au démarrage.
-- Mieux : Pico en direct pour une cible 3.3 V (16 canaux), ou la future sonde 8 lignes.
+- LSF mode mandatory (directions unknown). blueTag detects JTAG and SWD; **it has no UART scan**.
+- 4 channels only (blueTag handles 16): JTAG if the 4 candidate points are already identified (24 orders
+  tested), SWD among 4 points. On a 10–20 point connector, the wires have to be moved.
+- The levelkit build starts at GP2 on 4 channels. Its adapter modes keep fixed pins GP0–4: to use them
+  afterwards, reflash debugprobe. RP2350 support is "experimental" upstream.
+- The 4k7 pull-ups are always active: they can pull up a configuration pin at target power-on.
+- Better: a Pico directly for a 3.3 V target (16 channels), or the future 8-line probe.
 
-## Ce qui reste
+## What remains
 
-Vérifié sur datasheets : brochages U1/U2/U3/D1, isolation VCC des TXU, EN du LSF0204, 200 k intégré sur Vref_B,
-pull-ups des deux côtés au-dessus de Vref_A, plage d'entrée et brochage du TLV3012B.
+Checked against datasheets: U1/U2/U3/D1 pinouts, TXU VCC isolation, LSF0204 EN, the 200 k integrated on
+Vref_B, pull-ups on both sides above Vref_A, TLV3012B input range and pinout.
 
-Lu sur datasheet par l'équipe : correspondance des pôles du switch C&K, SMF5.0A (claquage 6.4–7.0 V, fuite ≤ 400 µA à
-5 V), BAT54T1G pour D3 (fuite typique ~0.05 µA à 5 V). Non garanti par datasheet : contact non court-circuitant du
-switch.
+Read from the datasheets by the team: C&K switch pole correspondence, SMF5.0A (breakdown 6.4–7.0 V, leakage
+≤ 400 µA at 5 V), BAT54T1G for D3 (typical leakage ~0.05 µA at 5 V). Not guaranteed by the datasheet:
+non-shorting contact of the switch.
 
-Tests sur table : [`bringup-io4.md`](bringup-io4.md). Points qui décident du dessin final :
-1. Seuils réels du comparateur (montée, descente, rampe lente) et forme du front EN.
-2. LSF : cibles 1.8 / 3.3 / 5 V en I²C 400 kHz, tension minimale, VA avec EN à 3.3 V (courant dans EN).
-3. SWD via LSF : vitesse maximale fiable, en particulier vers une cible 1.8 V.
-4. Fuite inverse de D3 : VREF < 100 mV avec les lignes à 5 V et le fil VREF débranché.
-5. Accouplement avec le carrier (broches vers le haut) : à décider avant le routage.
+Bench tests: [`bringup-io4.md`](bringup-io4.md). The points that decide the final layout:
+1. Real comparator thresholds (rising, falling, slow ramp) and the EN edge shape.
+2. LSF: 1.8 / 3.3 / 5 V targets at 400 kHz I²C, minimum voltage, VA with EN at 3.3 V (current into EN).
+3. SWD through the LSF: maximum reliable speed, in particular to a 1.8 V target.
+4. D3 reverse leakage: VREF < 100 mV with the lines at 5 V and the VREF wire unplugged.
+5. Mating with the carrier (pins up): to be decided before routing.
