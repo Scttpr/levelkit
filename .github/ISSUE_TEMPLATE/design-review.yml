@@ -1,0 +1,36 @@
+name: Design review
+description: Propose a change to the IO-4 design, backed by a datasheet or a source
+title: "design: "
+labels: ["design-review"]
+body:
+  - type: textarea
+    id: claim
+    attributes:
+      label: Claim
+      description: What should change, and why
+      placeholder: "e.g. R9 should be 47R because ..."
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Datasheet (document number + revision + section/table) or firmware file + commit
+      placeholder: "SCES936A §9.3.5"
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+      description: Exact change to schematic / BOM / layout / docs
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I ran `hardware/tools/export_fab.sh --no-3d hardware/io4` and all checks pass
+        - label: nets.json / bom.csv / docs updated accordingly
+        - label: `py hardware/tools/selftest.py <tmp>` passes

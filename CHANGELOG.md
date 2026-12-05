@@ -9,6 +9,24 @@ Not to be confused with `archive/v0.3/`: that directory is the last revision of 
 
 ## [Unreleased]
 
+### Changed
+- Licences confirmed as the most permissive open set: CERN-OHL-P-2.0 (hardware), MIT (scripts and repository
+  configuration), CC-BY-4.0 (documentation and renders); GPL-3.0-only kept for the patches to GPL upstream
+  firmwares. The "PROPOSED" notices are removed from `LICENSE.md` and `REUSE.toml`.
+- `docs/io4.md` translated to English and made the reference version; the French text is kept as a dated
+  snapshot in `docs/fr/`. English summary added to `docs/review-2026-12-03.md`, English note to
+  `archive/v0.3/README.md`.
+- `README.md`: licence section, render image, links to the community files, disclaimer of affiliation.
+- Added `.github/` (CI workflow running the netlist self-test, golden-netlist check, fabrication export and
+  `reuse lint`; "design review" and "question" issue templates; pull-request template) and `SECURITY.md`.
+  `CODE_OF_CONDUCT.md` now names the private reporting channel.
+- `docs/open-source-checklist.md` refreshed for v0.4.
+- `.gitignore`: KiCad backup/lock/autosave files, Freerouting `.dsn`/`.ses`, `.direnv/`, editor and assistant
+  folders. `archive/v0.3/.gitignore` reduced to `__pycache__/`.
+- `hardware/gen/build.sh`: header no longer names the removed `txu4` board; `PYTHONPATH` follows the Python
+  minor version instead of hard-coding `python3.14`.
+- IO-4 back silkscreen carries `CERN-OHL-P-2.0` (source-location notice, CERN-OHL-P-2.0).
+
 ### Added
 - IO-4 KiCad project in `hardware/io4/`: schematic (`schematic.py`, project symbols for TXU0x04, LSF0204, TLV3012B,
   TPD4E1U06 and the unidirectional TVS) and 2-layer routed board (`layout.py`, `route.sh`: placement, Freerouting,

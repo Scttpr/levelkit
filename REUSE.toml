@@ -1,5 +1,4 @@
 # REUSE 3.3 licensing map for levelkit. See LICENSE.md for the explanation.
-# STATUS: PROPOSED, to be confirmed by the owner. Nothing here is final until then.
 version = 1
 
 # Documentation, renders and repository metadata
@@ -7,6 +6,7 @@ version = 1
 path = [
   "README.md",
   "LICENSE.md",
+  "SECURITY.md",
   "CONTRIBUTING.md",
   "CODE_OF_CONDUCT.md",
   "CHANGELOG.md",
@@ -22,30 +22,10 @@ SPDX-License-Identifier = "CC-BY-4.0"
 [[annotations]]
 path = [
   "hardware/boards/**",
-  "archive/v0.3/**.kicad_pcb",
-  "archive/v0.3/**.kicad_pro",
-]
-SPDX-FileCopyrightText = "2026 levelkit contributors"
-SPDX-License-Identifier = "CERN-OHL-P-2.0"
-
-# Scripts (board generators, checkers, build scripts) and repository configuration
-[[annotations]]
-path = [
-  "hardware/gen/**",
-  "archive/v0.3/**.py",
-  "archive/v0.3/**.sh",
-  ".gitignore",
-  "archive/v0.3/.gitignore",
-  "REUSE.toml",
-]
-SPDX-FileCopyrightText = "2026 levelkit contributors"
-SPDX-License-Identifier = "MIT"
-
-# IO-4 design data (golden netlist, BOM) and fabrication rules
-[[annotations]]
-path = [
   "hardware/io4/**",
   "hardware/fab/**",
+  "archive/v0.3/**.kicad_pcb",
+  "archive/v0.3/**.kicad_pro",
 ]
 SPDX-FileCopyrightText = "2026 levelkit contributors"
 SPDX-License-Identifier = "CERN-OHL-P-2.0"
@@ -59,15 +39,22 @@ path = [
 SPDX-FileCopyrightText = "2026 levelkit contributors"
 SPDX-License-Identifier = "MIT"
 
-# Tooling, firmware build script, pin configurations for MIT-licensed upstream firmwares
+# Scripts (board generators, checkers, build scripts) and repository configuration
 [[annotations]]
 path = [
+  "hardware/gen/**",
   "hardware/tools/**",
   "firmware/build.sh",
   "firmware/debugprobe/**",
   "firmware/bluetag/**",
   "firmware/i2c-interface/**",
   "firmware/pico-dirtyjtag/**",
+  ".gitignore",
+  ".github/**",
+  "archive/v0.3/**.py",
+  "archive/v0.3/**.sh",
+  "archive/v0.3/.gitignore",
+  "REUSE.toml",
 ]
 SPDX-FileCopyrightText = "2026 levelkit contributors"
 SPDX-License-Identifier = "MIT"

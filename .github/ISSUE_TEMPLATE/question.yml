@@ -1,0 +1,17 @@
+name: Question
+description: Ask about the design, the build, the firmware or the fabrication
+title: "question: "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What would you like to know?
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Context (optional)
+      description: Board revision, firmware, host setup — anything that helps answer

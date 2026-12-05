@@ -1,0 +1,34 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  hardware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Golden netlist up to date
+        run: |
+          source hardware/tools/kicad-env.sh
+          py hardware/tools/gen_golden.py --check
+
+      - name: Netlist checker self-test
+        run: |
+          source hardware/tools/kicad-env.sh
+          py hardware/tools/selftest.py "$RUNNER_TEMP/lk-selftest"
+
+      - name: Fabrication export (checks only, no 3D renders)
+        run: hardware/tools/export_fab.sh --no-3d --out "$RUNNER_TEMP/fab" hardware/io4
+
+      - name: Licensing (REUSE)
+        run: nix shell nixpkgs#reuse -c reuse lint
