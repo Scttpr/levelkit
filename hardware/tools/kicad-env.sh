@@ -22,5 +22,9 @@ if [[ -z "${KICAD_CLI:-}" ]]; then
   unset _kicad _base _fps _p3d _site
 fi
 py() {
-  if command -v python3 >/dev/null 2>&1; then python3 -B "$@"; else nix shell "$FLAKE#python3" -c python3 -B "$@"; fi
+  if [[ "$PYTHONPATH" == /nix/store/* ]] || ! command -v python3 >/dev/null 2>&1; then
+    nix shell "$FLAKE#python3" -c python3 -B "$@"
+  else
+    python3 -B "$@"
+  fi
 }
