@@ -21,13 +21,15 @@ TinyUSB), `picotool` and `pioasm` from nixpkgs, so the SDK does not download or 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `NIXPKGS` | `nixpkgs` | Flake reference for the toolchain. Set it to `github:NixOS/nixpkgs/<rev>` to pin the toolchain. |
+| `NIXPKGS` | the repository flake (pinned by `flake.lock`) | Flake reference for the toolchain. Override e.g. with `github:NixOS/nixpkgs/<rev>` for a one-off build. |
 | `WORK` | `~/.cache/levelkit-fw` | Upstream checkouts and build trees. Never inside the repository. |
 | `OUT` | `firmware/out` | UF2 destination. |
 | `BOARDS` | `pico2 pico` | `PICO_BOARD` values to build. |
 
-The upstream sources are pinned by commit hash. The toolchain is only as pinned as `NIXPKGS` is: with the
-default, it follows the machine's nixpkgs, and the UF2 hashes can change when nixpkgs is updated.
+The upstream sources are pinned by commit hash. The toolchain is pinned too: by default `NIXPKGS` is the
+repository flake, whose nixpkgs revision and hash are recorded in `flake.lock`, and `nix flake update` is the
+only way the toolchain changes. Set `NIXPKGS=github:NixOS/nixpkgs/<rev>` to build against another nixpkgs
+once.
 
 Last full run, 2026-12-03: all 14 UF2 files built (7 firmwares × 2 boards) with pico-sdk 2.3.1, picotool 2.3.1,
 Arm GNU Toolchain 15.3.Rel1, CMake 4.4.4 (nixpkgs 26.11). None has been run on hardware yet.

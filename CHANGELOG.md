@@ -46,6 +46,19 @@ Not to be confused with `archive/v0.3/`: that directory is the last revision of 
 
 ### Fixed
 - `nets.json` carried a stale sha256 of the mock-up board (connectivity unchanged).
+- `firmware/README.md`: the `NIXPKGS` default is the repository flake pinned by `flake.lock`, as in
+  `firmware/build.sh` and `docs/firmware.md` (it no longer claims the machine's nixpkgs is used by default).
+- Broken relative links: `docs/fr/io4-2026-12-05.md` (three links into `docs/`) now use `../`; the dead links
+  in `archive/v0.3/README.md` are plain references again, matching its header note that those files are not in
+  this repository.
+- `archive/v0.3/explication.html`: the 30 `<img src="../rendus/…">` pointed at renders that are not in this
+  repository; they are now named placeholders (`.ph`). The top-level README render stays repo-relative and
+  tracked (`renders/lk-io4-3d.png`).
+- Stale statements after the flake was added: `docs/open-source-checklist.md` still said nixpkgs was unpinned
+  and listed "pin with a flake" as a remaining decision (now `done`, rev `c5553051…`); `docs/third-party.md`
+  still called the RP2040 i2c-tiny-usb port a "candidate only" (chosen and pinned since 2026-12-03);
+  `docs/plan.md` pointed at the French section name "À tester sur table" instead of `docs/io4.md`'s
+  "What remains".
 
 ### Changed
 - IO-4 v0.4 after an independent design review (`docs/design-review-io4.md`): TLV3012B comparator as "VREF

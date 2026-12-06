@@ -6,7 +6,7 @@
 > run in place. The current project is levelkit — see the [top-level README](../../README.md). Note the two
 > unrelated v0.3 version numbers (this archive and levelkit's mock-up v0.3 in `CHANGELOG.md`).
 
-Maquettes PCB générées par script, à partir du plan [`docs/plan-briques.md`](../docs/plan-briques.md). Rien ici ne fixe le design : c'est un aperçu fidèle des brochages et des chaînes de ligne, pas encore un schéma ni un routage de production. Anciennes maquettes (boîtier V1.2, carte V0 unique, simulations dont celle des briques LSF v0.1, boîtier OpenSCAD) : [`archive/modele/`](../archive/modele/).
+Maquettes PCB générées par script, à partir du plan `docs/plan-briques.md`. Rien ici ne fixe le design : c'est un aperçu fidèle des brochages et des chaînes de ligne, pas encore un schéma ni un routage de production. Anciennes maquettes (boîtier V1.2, carte V0 unique, simulations dont celle des briques LSF v0.1, boîtier OpenSCAD) : `archive/modele/`.
 
 | Carte | Puces | Taille | Côté cible | Vernis |
 |---|---|---|---|---|

@@ -83,7 +83,7 @@ K-line / RS-232 / CAN, POWER, GLITCH.
 
 ## To verify before the real design (VERIFY in the code)
 
-See [`io4.md`](io4.md) "À tester sur table" for IO-4. Also:
+See [`io4.md`](io4.md) "What remains" for IO-4. Also:
 - Pin configs per firmware (serprog, dirtyJtag, i2c-tiny-usb, logicanalyzer, blueTag); debugprobe runs stock.
 - With the carrier: how the pins-up brick meets the Pico, pin 1 to pin 1.
 - Later boards: SN65HVD230 (D), INA219 (SOT-23-8), adjustable LDO choice, PCM13 SP3T pad roles.

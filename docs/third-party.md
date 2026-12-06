@@ -43,7 +43,7 @@ the repository.
 | pico-dirtyJtag | <https://github.com/phdussud/pico-dirtyJtag> | MIT | © 2021-2023 Patrick Dussud and contributors |
 | blueTag | <https://github.com/Aodrulez/blueTag> | MIT (project code, "unless otherwise stated") | Bundles TinyUSB (MIT) and ARM CMSIS_5 (Apache-2.0). RP2350 builds are marked experimental upstream |
 | i2c-tiny-usb (original, AVR) | <https://github.com/harbaum/I2C-Tiny-USB> | **GPL** (stated in `firmware/main.c`; `firmware/COPYING`; version to confirm) | Defines the USB protocol used by the Linux `i2c-tiny-usb` kernel driver. It does not run on a Pico |
-| i2c-tiny-usb for RP2040 | <https://github.com/Nicolai-Electronics/rp2040-i2c-interface> | MIT (`LICENSE_MIT`) | Independent re-implementation of the protocol for the RP2040. **Candidate only**: `docs/io4.md` says "i2c-tiny-usb" without naming a port; the owner must name the one actually used |
+| i2c-tiny-usb for RP2040 | <https://github.com/Nicolai-Electronics/rp2040-i2c-interface> | MIT (`LICENSE_MIT`) | Independent re-implementation of the protocol for the RP2040. **Chosen and pinned** as `i2c-interface` at commit `b46ae69a74c5b985fd07bb00ddfeebca6c0d586e` ([`firmware/README.md`](../firmware/README.md)); re-confirm the licence at release time |
 
 Also named in `docs/plan.md`, not yet used:
 

@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <title>Briques level shifter — explications</title>
 <!-- Source de modele/rendus/briques-vues.pdf (assemblé par modele/briques/vues-pdf.sh, après generer.sh).
-     Contenu tiré de docs/plan-briques.md (v0.3), docs/scenario-pico.md et de modele/briques/generer.py : le mettre à jour avec eux. -->
+     Contenu tiré de docs/plan-briques.md (v0.3), docs/scenario-pico.md et de modele/briques/generer.py : le mettre à jour avec eux.
+     Les renders ../rendus/*.png n'étant pas versionnés, les <img> d'origine sont remplacés par des
+     emplacements nommés (classe .ph) — voir le README.md de cette archive. -->
 <style>
   @page { size: A4 landscape; margin: 10mm 12mm 10mm 12mm;
           @bottom-right { content: "Briques level shifter pour Pico v0.3 — maquettes, pas des schémas · ADR-0020 à 0037 · " counter(page); font: 7pt "DejaVu Sans", sans-serif; color: #777; } }
@@ -40,6 +42,10 @@
   .vues { display: flex; gap: 4mm; }
   .vues img { width: 100%; border-radius: 2mm; }
   .vues > div { flex: 1; }
+  .ph { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%;
+        min-height: 30mm; padding: 2mm; background: #f4f4f6; border: 0.3pt dashed var(--line);
+        border-radius: 2mm; color: var(--mute); font-size: 7pt; text-align: center; }
+  .galerie .ph { width: 50mm; min-height: 37mm; }
   svg text { font-family: "DejaVu Sans", sans-serif; }
 </style>
 </head>
@@ -49,16 +55,16 @@
 <section>
 <h1>Briques level shifter pour Pico <small>v0.3 · une porte-Pico, un bus Pmod, une brique par protocole · on enfiche, on ne câble plus</small></h1>
 <div class="galerie">
-  <figure><img src="../rendus/br-host-pico-3d.png"><figcaption><span class="pill host">HOST-PICO</span> ports A · B · C</figcaption></figure>
-  <figure><img src="../rendus/br-swd-3d.png"><figcaption><span class="pill swd">SWD</span> sens commandé + UART</figcaption></figure>
-  <figure><img src="../rendus/br-uart-3d.png"><figcaption><span class="pill uart">UART</span> TXU0204 · FTDI</figcaption></figure>
-  <figure><img src="../rendus/br-spi-3d.png"><figcaption><span class="pill spi">SPI</span> TXU0304 · SOIC-8</figcaption></figure>
-  <figure><img src="../rendus/br-jtag-3d.png"><figcaption><span class="pill jtag">JTAG</span> + nRESET, nTRST</figcaption></figure>
-  <figure><img src="../rendus/br-i2c-3d.png"><figcaption><span class="pill i2c">I²C</span> TCA9517 · 0,9-5,5 V</figcaption></figure>
-  <figure><img src="../rendus/br-sonde-3d.png"><figcaption><span class="pill sonde">PROBE</span> 8 voies · IN / THRU · écoute, sans ARM</figcaption></figure>
-  <figure><img src="../rendus/br-scan-3d.png"><figcaption><span class="pill scan">SCAN</span> 16 voies · 1,4-3,3 V</figcaption></figure>
-  <figure><img src="../rendus/br-power-3d.png"><figcaption><span class="pill power">POWER</span> 1,8-5 V · 130/300 mA</figcaption></figure>
-  <figure><img src="../rendus/br-rs232-3d.png"><figcaption><span class="pill rs232">RS232</span> MAX3232E · DE-9</figcaption></figure>
+  <figure><div class="ph">br-host-pico-3d.png (non versionné)</div><figcaption><span class="pill host">HOST-PICO</span> ports A · B · C</figcaption></figure>
+  <figure><div class="ph">br-swd-3d.png (non versionné)</div><figcaption><span class="pill swd">SWD</span> sens commandé + UART</figcaption></figure>
+  <figure><div class="ph">br-uart-3d.png (non versionné)</div><figcaption><span class="pill uart">UART</span> TXU0204 · FTDI</figcaption></figure>
+  <figure><div class="ph">br-spi-3d.png (non versionné)</div><figcaption><span class="pill spi">SPI</span> TXU0304 · SOIC-8</figcaption></figure>
+  <figure><div class="ph">br-jtag-3d.png (non versionné)</div><figcaption><span class="pill jtag">JTAG</span> + nRESET, nTRST</figcaption></figure>
+  <figure><div class="ph">br-i2c-3d.png (non versionné)</div><figcaption><span class="pill i2c">I²C</span> TCA9517 · 0,9-5,5 V</figcaption></figure>
+  <figure><div class="ph">br-sonde-3d.png (non versionné)</div><figcaption><span class="pill sonde">PROBE</span> 8 voies · IN / THRU · écoute, sans ARM</figcaption></figure>
+  <figure><div class="ph">br-scan-3d.png (non versionné)</div><figcaption><span class="pill scan">SCAN</span> 16 voies · 1,4-3,3 V</figcaption></figure>
+  <figure><div class="ph">br-power-3d.png (non versionné)</div><figcaption><span class="pill power">POWER</span> 1,8-5 V · 130/300 mA</figcaption></figure>
+  <figure><div class="ph">br-rs232-3d.png (non versionné)</div><figcaption><span class="pill rs232">RS232</span> MAX3232E · DE-9</figcaption></figure>
 </div>
 <p class="src" style="text-align:center">Sérigraphie en anglais (ADR-0022). Couleur du vernis = identité de la brique. Maquettes générées par <code>modele/briques/generer.py</code>, contrôlées par <code>verifier.py</code> (aucun écart avec le plan).</p>
 </section>
@@ -172,25 +178,25 @@
 
 <!-- ───────────── Pages de vues ───────────── -->
 <section><h1><span class="pill host">HOST-PICO</span> dessus · dessous <small>br-host-pico · 96 × 76 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-host-pico-dessus.png"></div><div><img src="../rendus/br-host-pico-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-host-pico-dessus.png (non versionné)</div></div><div><div class="ph">br-host-pico-dessous.png (non versionné)</div></div></div></section>
 <section><h1><span class="pill swd">SWD</span> dessus · dessous <small>br-swd · 64 × 50 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-swd-dessus.png"></div><div><img src="../rendus/br-swd-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-swd-dessus.png (non versionné)</div></div><div><div class="ph">br-swd-dessous.png (non versionné)</div></div></div></section>
 <section><h1><span class="pill uart">UART</span> dessus · dessous <small>br-uart · 60 × 48 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-uart-dessus.png"></div><div><img src="../rendus/br-uart-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-uart-dessus.png (non versionné)</div></div><div><div class="ph">br-uart-dessous.png (non versionné)</div></div></div></section>
 <section><h1><span class="pill spi">SPI</span> dessus · dessous <small>br-spi · 60 × 48 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-spi-dessus.png"></div><div><img src="../rendus/br-spi-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-spi-dessus.png (non versionné)</div></div><div><div class="ph">br-spi-dessous.png (non versionné)</div></div></div></section>
 <section><h1><span class="pill jtag">JTAG</span> dessus · dessous <small>br-jtag · 64 × 50 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-jtag-dessus.png"></div><div><img src="../rendus/br-jtag-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-jtag-dessus.png (non versionné)</div></div><div><div class="ph">br-jtag-dessous.png (non versionné)</div></div></div></section>
 <section><h1><span class="pill i2c">I²C</span> dessus · dessous <small>br-i2c · 56 × 46 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-i2c-dessus.png"></div><div><img src="../rendus/br-i2c-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-i2c-dessus.png (non versionné)</div></div><div><div class="ph">br-i2c-dessous.png (non versionné)</div></div></div></section>
 <section><h1><span class="pill sonde">PROBE</span> dessus · dessous <small>br-sonde · 64 × 56 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-sonde-dessus.png"></div><div><img src="../rendus/br-sonde-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-sonde-dessus.png (non versionné)</div></div><div><div class="ph">br-sonde-dessous.png (non versionné)</div></div></div></section>
 <section><h1><span class="pill scan">SCAN</span> dessus · dessous <small>br-scan · 49 × 70 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-scan-dessus.png"></div><div><img src="../rendus/br-scan-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-scan-dessus.png (non versionné)</div></div><div><div class="ph">br-scan-dessous.png (non versionné)</div></div></div></section>
 <section><h1><span class="pill power">POWER</span> dessus · dessous <small>br-power · 66 × 54 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-power-dessus.png"></div><div><img src="../rendus/br-power-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-power-dessus.png (non versionné)</div></div><div><div class="ph">br-power-dessous.png (non versionné)</div></div></div></section>
 <section><h1><span class="pill rs232">RS232</span> dessus · dessous <small>br-rs232 · 64 × 58 mm</small></h1>
-<div class="vues"><div><img src="../rendus/br-rs232-dessus.png"></div><div><img src="../rendus/br-rs232-dessous.png"></div></div></section>
+<div class="vues"><div><div class="ph">br-rs232-dessus.png (non versionné)</div></div><div><div class="ph">br-rs232-dessous.png (non versionné)</div></div></div></section>
 
 </body>
 </html>

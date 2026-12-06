@@ -79,7 +79,7 @@ or tested.
 | Contribution guide, code of conduct | done | [`CONTRIBUTING.md`](../CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](../CODE_OF_CONDUCT.md) with a private reporting channel named |
 | Issue templates, PR template, CI | done | `.github/ISSUE_TEMPLATE/` (design review, question), `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/checks.yml` (golden netlist, checker self-test, fabrication export, `reuse lint`) |
 | Security policy | done | `SECURITY.md` with private reporting via GitHub |
-| Reproducible build | partial | One command with Nix, but nixpkgs is not pinned (no `flake.nix`/`flake.lock`), so KiCad and the toolchain versions drift; pin with a flake before the first release. Firmware upstreams are pinned by commit hash |
+| Reproducible build | done | One command with Nix; nixpkgs is pinned by `flake.lock` (rev `c555305170f8bdcc9d420912c04cdf3d6d61d08c`, 2026-12-01) for the dev shell, the hardware tools and the firmware toolchain (`NIXPKGS` defaults to the repo flake in `firmware/build.sh`); `nix flake update` is the only way it changes. Firmware upstreams are pinned by commit hash |
 | Design in a single language | done | English is the reference language; the French design doc is a dated snapshot under `docs/fr/`, the dated French review keeps an English summary, the archive keeps an English header |
 
 ### Open-hardware logo: rules of use
@@ -100,7 +100,6 @@ or tested.
    `SECURITY.md` and `CODE_OF_CONDUCT.md`), or rename it there and adjust those three files.
 2. Enable "private vulnerability reporting" in the repository's Security tab (referenced by `SECURITY.md`).
 3. OSHWA certification: aim for it at the first manufactured IO-4, or not.
-4. Pin nixpkgs with a `flake.nix` + `flake.lock` before the first tagged release.
-5. Which RP2040 port of i2c-tiny-usb is used is named in `firmware/README.md` (Nicolai-Electronics
-   rp2040-i2c-interface); re-confirm at release time that its licence has not changed
-   ([`docs/third-party.md`](third-party.md)).
+4. Re-confirm at release time that the licences of the pinned upstream firmwares have not changed
+   ([`docs/third-party.md`](third-party.md)); the RP2040 i2c-tiny-usb port used is
+   Nicolai-Electronics/rp2040-i2c-interface, pinned in `firmware/README.md`.
